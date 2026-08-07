@@ -268,6 +268,7 @@ function MainApp() {
   const { tontines, activeTontineId, activeTontine, setActiveTontineId, loading: tontineLoading } = useTontine();
   const { C, theme, lang, t } = useTheme();
   const [tab, setTab] = useState('home');
+  const [fgNotif, setFgNotif] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -276,8 +277,19 @@ function MainApp() {
       // REQUIRES the permission prompt to be triggered by a direct user
       // gesture (a click) -- requesting it automatically on page load is
       // silently ignored on iOS, so this used to never actually work there.
+      //
+      // When the app is OPEN and focused, Firebase delivers messages here
+      // instead of through the service worker (which only fires when the
+      // app is in the background/closed) -- so this needs its own visible
+      // banner, otherwise a foreground notification was previously
+      // completely invisible to the user (it only ever reached the browser
+      // console, which nobody actually looks at).
       const unsub = onForegroundMessage((payload) => {
-        console.log('Notification reçue:', payload);
+        setFgNotif({
+          title: payload.notification?.title || 'Nouvelle notification',
+          body: payload.notification?.body || '',
+        });
+        setTimeout(() => setFgNotif(null), 5000);
       });
       return unsub;
     }
@@ -319,6 +331,20 @@ function MainApp() {
 
   return (
     <RulesGate>
+      {fgNotif && (
+        <div onClick={() => setFgNotif(null)} style={{
+          position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)',
+          width: 'calc(100% - 32px)', maxWidth: 398, zIndex: 9999, cursor: 'pointer',
+          background: theme.gradient, borderRadius: 16, padding: '12px 16px',
+          boxShadow: '0 8px 28px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'flex-start', gap: 10,
+        }}>
+          <Bell size={20} color="#fff" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{ margin: 0, color: '#fff', fontWeight: 800, fontSize: 13 }}>{fgNotif.title}</p>
+            <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.9)', fontSize: 12, lineHeight: 1.4 }}>{fgNotif.body}</p>
+          </div>
+        </div>
+      )}
       <div style={{
         maxWidth: 430, margin: '0 auto', minHeight: '100vh',
         background: C.bg, fontFamily: "'Segoe UI',system-ui,sans-serif",
