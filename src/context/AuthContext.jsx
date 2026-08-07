@@ -7,6 +7,8 @@ import {
   deleteUser,
   onAuthStateChanged,
   updateProfile,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -79,16 +81,37 @@ export function AuthProvider({ children }) {
   // Called by TontineProvider to register its cleanup function
   const registerDeleteCleanup = (fn) => { cleanupBeforeDeleteRef.current = fn; };
 
-  const deleteAccount = async () => {
-    if (!user) return;
-    // 1. Leave/delete tontines properly so no orphaned member docs remain
-    if (cleanupBeforeDeleteRef.current) {
-      await cleanupBeforeDeleteRef.current();
+  // Firebase requires a "recent" login before allowing deleteUser() -- if
+  // the session is more than a few minutes old it throws
+  // auth/requires-recent-login instead of deleting anything. The previous
+  // version had no error handling, so that failure was silently swallowed:
+  // the Firestore profile got deleted but the Auth account never did,
+  // leaving an orphaned record that couldn't be removed later. This
+  // detects that case and lets the UI ask for the password to
+  // reauthenticate, then retries.
+  const deleteAccount = async (password) => {
+    if (!user) return { success: false, error: 'Non connecté.' };
+    try {
+      if (password) {
+        const credential = EmailAuthProvider.credential(user.email, password);
+        await reauthenticateWithCredential(user, credential);
+      }
+      if (cleanupBeforeDeleteRef.current) {
+        await cleanupBeforeDeleteRef.current();
+      }
+      await deleteDoc(doc(db, 'ts_users', user.uid));
+      await deleteUser(user);
+      return { success: true };
+    } catch (err) {
+      if (err.code === 'auth/requires-recent-login') {
+        return { success: false, needsReauth: true };
+      }
+      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        return { success: false, error: 'Mot de passe incorrect.' };
+      }
+      console.error('deleteAccount failed:', err);
+      return { success: false, error: err.message || 'Échec de la suppression.' };
     }
-    // 2. Remove the user profile document
-    await deleteDoc(doc(db, 'ts_users', user.uid));
-    // 3. Delete the Firebase Auth account itself
-    await deleteUser(user);
   };
 
   const updateUserProfile = async (data) => {

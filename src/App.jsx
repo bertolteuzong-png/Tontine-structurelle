@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { TontineProvider, useTontine } from './context/TontineContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import LoginScreen from './pages/LoginScreen';
+import LanguagePicker from './pages/LanguagePicker';
 import DevDashboard from './pages/DevDashboard';
 import {
   HomeTab, MembersTab, ParticipationTab, ChatTab,
@@ -427,14 +428,22 @@ function MainApp() {
   );
 }
 
+function LangGate({ children }) {
+  const { langChosen } = useTheme();
+  if (!langChosen) return <LanguagePicker />;
+  return children;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <TontineProvider>
-          <MainApp />
-        </TontineProvider>
-      </AuthProvider>
+      <LangGate>
+        <AuthProvider>
+          <TontineProvider>
+            <MainApp />
+          </TontineProvider>
+        </AuthProvider>
+      </LangGate>
     </ThemeProvider>
   );
 }

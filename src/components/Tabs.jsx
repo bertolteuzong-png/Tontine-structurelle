@@ -880,6 +880,10 @@ export function ProfileTab() {
   const [avatar, setAvatar] = useState(userProfile?.avatar || null);
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef();
 
   const save = async () => {
@@ -899,6 +903,16 @@ export function ProfileTab() {
       setAvatarError(err.message);
       setTimeout(() => setAvatarError(''), 3000);
     }
+  };
+
+  const handleDelete = async (password) => {
+    setDeleting(true);
+    setDeleteError('');
+    const result = await deleteAccount(password);
+    setDeleting(false);
+    if (result.success) return;
+    if (result.needsReauth) setNeedsPassword(true);
+    else setDeleteError(result.error || 'Échec de la suppression.');
   };
 
   return (
@@ -926,13 +940,24 @@ export function ProfileTab() {
       <Card C={C} style={{ background: '#E6394610', border: '1px solid #E6394633' }}>
         <p style={{ margin: '0 0 6px', fontWeight: 700, color: '#E63946', fontSize: 13 }}>{t.deleteAccount}</p>
         <p style={{ margin: '0 0 12px', fontSize: 12, color: C.subtext }}>{t.deleteAccountWarning}</p>
+        {deleteError && <p style={{ margin: '0 0 10px', fontSize: 12, color: '#E63946', fontWeight: 600 }}>⚠️ {deleteError}</p>}
         {!confirmDelete ? (
           <button onClick={() => setConfirmDelete(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.deleteAccount}</button>
+        ) : needsPassword ? (
+          <div>
+            <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 8 }}>Pour confirmer, entrez votre mot de passe.</p>
+            <input type="password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} placeholder={t.password}
+              style={{ width: '100%', padding: 11, borderRadius: 10, border: `2px solid ${C.border}`, fontSize: 14, outline: 'none', background: C.inputBg, color: C.text, boxSizing: 'border-box', marginBottom: 10 }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => handleDelete(deletePassword)} disabled={deleting || !deletePassword} style={{ flex: 1, padding: '9px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: deleting ? 'not-allowed' : 'pointer', fontSize: 12, opacity: deleting || !deletePassword ? 0.6 : 1 }}>{deleting ? '...' : t.confirmDelete}</button>
+              <button onClick={() => { setConfirmDelete(false); setNeedsPassword(false); setDeletePassword(''); }} style={{ flex: 1, padding: '9px', borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
+            </div>
+          </div>
         ) : (
           <div>
             <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Dernière confirmation — cette action est irréversible.</p>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={deleteAccount} style={{ flex: 1, padding: '9px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.confirmDelete}</button>
+              <button onClick={() => handleDelete()} disabled={deleting} style={{ flex: 1, padding: '9px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: deleting ? 'not-allowed' : 'pointer', fontSize: 12, opacity: deleting ? 0.6 : 1 }}>{deleting ? '...' : t.confirmDelete}</button>
               <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: '9px', borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
             </div>
           </div>

@@ -1,4 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#E63946"/>
-  <text x="50" y="63" font-size="42" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-weight="900">T</text>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E63946"/>
+      <stop offset="55%" stop-color="#F3722C"/>
+      <stop offset="100%" stop-color="#FF9F1C"/>
+    </linearGradient>
+    <radialGradient id="coin" cx="38%" cy="32%" r="75%">
+      <stop offset="0%" stop-color="#FFE9A8"/>
+      <stop offset="55%" stop-color="#FFC94D"/>
+      <stop offset="100%" stop-color="#E8A317"/>
+    </radialGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#bg)"/>
+  <circle cx="50" cy="50" r="26" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2.2"/>
+  <circle cx="50.0" cy="26.0" r="5.2" fill="#FFF7ED"/>
+  <circle cx="72.72" cy="43.02" r="5.2" fill="#FFF7ED"/>
+  <circle cx="63.9" cy="69.55" r="5.2" fill="#FFF7ED"/>
+  <circle cx="36.1" cy="69.55" r="5.2" fill="#FFF7ED"/>
+  <circle cx="27.28" cy="43.02" r="5.2" fill="#FFF7ED"/>
+  <circle cx="50" cy="50" r="13" fill="url(#coin)" stroke="#B9791A" stroke-width="1"/>
+  <circle cx="50" cy="50" r="8.5" fill="none" stroke="#B9791A" stroke-width="0.8" stroke-opacity="0.55"/>
 </svg>

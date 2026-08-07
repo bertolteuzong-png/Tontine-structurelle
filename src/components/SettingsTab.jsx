@@ -104,7 +104,7 @@ export default function SettingsTab() {
 
         {isAdmin && (
           <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-            <p style={{ fontSize: 12, color: C.subtext, marginBottom: 8, fontWeight: 600 }}>Créer une nouvelle tontine :</p>
+            <p style={{ fontSize: 12, color: C.subtext, marginBottom: 8, fontWeight: 600 }}>{t.createNewTontineLabel}</p>
             <input style={inp} placeholder={t.tontineName} value={newTontineName} onChange={e => setNewTontineName(e.target.value)} />
             <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
               {['#E63946','#2EC4B6','#FF9F1C','#7B2FBE','#3A86FF','#2DC653'].map(col => (
@@ -112,21 +112,21 @@ export default function SettingsTab() {
               ))}
             </div>
             <Pill text={t.createTontine} color={newTontineColor} onClick={async () => {
-              if (!newTontineName.trim()) return showError('Entrez un nom pour la tontine');
+              if (!newTontineName.trim()) return showError(t.enterTontineName);
               try {
                 await createTontine({ name: newTontineName, color: newTontineColor, amount: 2500, frequency: 'weekly', startDate: new Date().toISOString().slice(0, 10), depositPhone: '', penaltyAmount: 500, description: newTontineName, rules: '', totalCycles: 10, currentCycle: 1 });
-                setNewTontineName(''); showSuccess('Tontine créée avec succès !');
+                setNewTontineName(''); showSuccess(t.tontineCreatedSuccess);
               } catch (e) { showError(e.message); }
             }} small />
           </div>
         )}
 
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-          <p style={{ fontSize: 12, color: C.subtext, marginBottom: 8, fontWeight: 600 }}>Rejoindre via code d'invitation :</p>
+          <p style={{ fontSize: 12, color: C.subtext, marginBottom: 8, fontWeight: 600 }}>{t.joinViaCodeLabel}</p>
           <input style={inp} placeholder="Entrez le code (ex: ABC123XY)" value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
           <Pill text={t.joinTontine} color="#2EC4B6" onClick={async () => {
-            if (!inviteCode.trim()) return showError('Entrez un code d\'invitation');
-            try { await joinTontine(inviteCode); setInviteCode(''); showSuccess('Tontine rejointe avec succès !'); }
+            if (!inviteCode.trim()) return showError(t.enterInviteCode2);
+            try { await joinTontine(inviteCode); setInviteCode(''); showSuccess(t.tontineJoinedSuccess); }
             catch (e) { showError(e.message); }
           }} small />
         </div>
@@ -135,7 +135,7 @@ export default function SettingsTab() {
       {isAdmin && (
         <>
           <Sec id="cotisation" Icon={Wallet} title={t.cotisationFreq} open={open} onToggle={tog} C={C}>
-            <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>Nom de la tontine</p>
+            <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.tontineNameLabel}</p>
             <input style={inp} placeholder={tn?.name} value={tontineNameEdit} onChange={e => setTontineNameEdit(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.amount}</p>
             <input style={inp} type="number" placeholder={`Actuel : ${tn?.amount || 2500} FCFA`} value={amount} onChange={e => setAmount(e.target.value)} />
@@ -151,7 +151,7 @@ export default function SettingsTab() {
             <input style={inp} type="date" value={startDate || tn?.startDate || ''} onChange={e => setStartDate(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.depositPhone}</p>
             <input style={inp} placeholder={tn?.depositPhone || 'Ex: 6 XX XX XX XX'} value={depositPhone} onChange={e => setDepositPhone(e.target.value)} />
-            <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>Heure limite de cotisation</p>
+            <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.deadlineLabel}</p>
             <input style={inp} type="time" value={deadline || tn?.deadline || '18:00'} onChange={e => setDeadline(e.target.value)} />
             <Pill text={t.save} color={C.primary} onClick={async () => {
               const data = {};
@@ -162,31 +162,31 @@ export default function SettingsTab() {
               if (startDate) data.startDate = startDate;
               if (depositPhone) data.depositPhone = depositPhone;
               if (deadline) data.deadline = deadline;
-              if (Object.keys(data).length === 0) return showError('Aucune modification détectée');
+              if (Object.keys(data).length === 0) return showError(t.noChangeDetected);
               await updateTontine(data);
               setTontineNameEdit(''); setAmount(''); setTotalCycles(''); setDepositPhone('');
-              showSuccess('Paramètres sauvegardés !');
+              showSuccess(t.settingsSaved);
             }} />
           </Sec>
 
           <Sec id="cycle" Icon={RefreshCw} title="Gestion du cycle" open={open} onToggle={tog} C={C}>
             <div style={{ background: '#3A86FF12', borderRadius: 12, padding: 14, marginBottom: 12, border: '1px solid #3A86FF33' }}>
               <p style={{ margin: '0 0 8px', fontSize: 13, color: C.text }}>
-                Cycle actuel : <strong>{tn?.currentCycle || 1} / {tn?.totalCycles || 10}</strong>
+                {t.cycleCurrentLabel} <strong>{tn?.currentCycle || 1} / {tn?.totalCycles || 10}</strong>
               </p>
               <p style={{ margin: 0, fontSize: 12, color: C.subtext, lineHeight: 1.6 }}>
-                Le passage au cycle suivant n'est pas automatique : c'est vous qui le déclenchez quand la période de cotisation est terminée. Cette action réinitialise le statut C/NC de tous les membres pour le nouveau cycle et fait avancer le tour de rotation.
+                {t.cycleExplanation}
               </p>
             </div>
             {!confirmAdvanceCycle ? (
               <button onClick={() => setConfirmAdvanceCycle(true)} style={{ width: '100%', padding: 12, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
-                🔄 Passer au cycle suivant
+                {t.nextCycleBtn}
               </button>
             ) : (
               <div>
-                <p style={{ color: '#3A86FF', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Confirmer le passage au cycle {(tn?.currentCycle || 1) + 1} ?</p>
+                <p style={{ color: '#3A86FF', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmCycleQuestion} {(tn?.currentCycle || 1) + 1} ?</p>
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button onClick={async () => { await advanceCycle(); setConfirmAdvanceCycle(false); showSuccess('Cycle suivant activé !'); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Confirmer</button>
+                  <button onClick={async () => { await advanceCycle(); setConfirmAdvanceCycle(false); showSuccess(t.cycleActivated); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Confirmer</button>
                   <button onClick={() => setConfirmAdvanceCycle(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
                 </div>
               </div>
@@ -197,20 +197,20 @@ export default function SettingsTab() {
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.penaltyAmount}</p>
             <input style={inp} type="number" placeholder={`Actuel : ${tn?.penaltyAmount || 500} FCFA`} value={penaltyAmount} onChange={e => setPenaltyAmount(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 10px', lineHeight: 1.6 }}>
-              ⚠️ Comme pour les rappels, la détection automatique du dépassement de l'heure limite nécessite un service serveur pas encore branché. En attendant, appliquez les pénalités manuellement depuis l'onglet Participation.
+              {t.penaltyDisclaimer}
             </p>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', marginBottom: 10 }}>
               <div>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.text }}>{t.autoPenalty}</p>
-                <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>Pénalité appliquée automatiquement après l'heure limite</p>
+                <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>{t.penaltyAutoDesc}</p>
               </div>
               <Toggle on={tn?.autoPenalty !== false} onChange={() => updateTontine({ autoPenalty: !(tn?.autoPenalty !== false) })} color={C.primary} />
             </div>
             <Pill text={t.save} color={C.primary} onClick={async () => {
-              if (!penaltyAmount) return showError('Entrez un montant de pénalité');
+              if (!penaltyAmount) return showError(t.enterPenaltyAmount);
               await updateTontine({ penaltyAmount: parseInt(penaltyAmount) });
               setPenaltyAmount('');
-              showSuccess('Pénalité mise à jour !');
+              showSuccess(t.penaltyUpdated);
             }} />
           </Sec>
 
@@ -233,29 +233,29 @@ export default function SettingsTab() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0' }}>
               <div>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: C.text }}>{t.aidToggle}</p>
-                <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>Désactivez si aucune aide n'est en cours</p>
+                <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>{t.aidToggleDesc}</p>
               </div>
               <Toggle on={tn?.aidEnabled !== false} onChange={() => updateTontine({ aidEnabled: !(tn?.aidEnabled !== false) })} color={C.primary} />
             </div>
           </Sec>
 
           <Sec id="rules" Icon={ScrollText} title={t.tontineRules} open={open} onToggle={tog} C={C}>
-            <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 8px' }}>Ces règles seront affichées à tous les membres. Un membre ne pourra accéder à la tontine qu'après les avoir acceptées (si vous en définissez).</p>
+            <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 8px' }}>{t.rulesFullDesc}</p>
             <textarea
-              placeholder={tn?.rules || 'Rédigez les règles de votre tontine ici...'}
+              placeholder={tn?.rules || t.rulesPlaceholder}
               value={rules}
               onChange={e => setRules(e.target.value)}
               style={{ width: '100%', minHeight: 120, padding: 11, borderRadius: 10, border: `2px solid ${C.border}`, fontSize: 13, resize: 'vertical', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', marginBottom: 9, background: C.inputBg, color: C.text }}
             />
-            <input style={inp} placeholder={tn?.description || 'Description de la tontine'} value={description} onChange={e => setDescription(e.target.value)} />
+            <input style={inp} placeholder={tn?.description || t.tontineDescPlaceholder} value={description} onChange={e => setDescription(e.target.value)} />
             <Pill text={t.save} color={C.primary} onClick={async () => {
               const data = {};
               if (rules) data.rules = rules;
               if (description) data.description = description;
-              if (Object.keys(data).length === 0) return showError('Aucune modification détectée');
+              if (Object.keys(data).length === 0) return showError(t.noChangeDetected);
               await updateTontine(data);
               setRules(''); setDescription('');
-              showSuccess('Règles enregistrées !');
+              showSuccess(t.rulesSaved);
             }} />
           </Sec>
 
@@ -263,10 +263,10 @@ export default function SettingsTab() {
             <div style={{ background: '#FF9F1C15', borderRadius: 12, padding: 14, marginBottom: 12, border: '1px solid #FF9F1C33' }}>
               <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 Quitter cette tontine</p>
               <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>
-                En tant qu'administrateur, vous devez d'abord nommer un autre administrateur (ou être déjà co-admin) avant de pouvoir quitter.
+                {t.leaveAdminWarning}
               </p>
               {!confirmLeave ? (
-                <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Quitter cette tontine</button>
+                <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.leaveTontineBtn}</button>
               ) : (
                 <div>
                   <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Êtes-vous sûr de vouloir quitter cette tontine ?</p>
@@ -283,14 +283,14 @@ export default function SettingsTab() {
 
             <div style={{ background: '#E6394615', borderRadius: 12, padding: 14, border: '1px solid #E6394633' }}>
               <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#E63946', fontSize: 13 }}>{t.deleteTitle}</p>
-              <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>{t.deleteWarning} Tous les membres seront retirés automatiquement.</p>
+              <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>{t.deleteWarning} {t.deleteTontineMembersNote}</p>
               {!confirmDeleteTontine ? (
                 <button onClick={() => setConfirmDeleteTontine(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.delete}</button>
               ) : (
                 <div>
                   <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Cette action est irréversible. Confirmer ?</p>
                   <div style={{ display: 'flex', gap: 10 }}>
-                    <button onClick={async () => { await deleteTontine(); setConfirmDeleteTontine(false); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Oui, supprimer</button>
+                    <button onClick={async () => { await deleteTontine(); setConfirmDeleteTontine(false); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.yesDelete}</button>
                     <button onClick={() => setConfirmDeleteTontine(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
                   </div>
                 </div>
@@ -304,9 +304,9 @@ export default function SettingsTab() {
         <Sec id="danger-member" Icon={DoorOpen} title="Zone dangereuse" open={open} onToggle={tog} C={C}>
           <div style={{ background: '#FF9F1C15', borderRadius: 12, padding: 14, border: '1px solid #FF9F1C33' }}>
             <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 Quitter cette tontine</p>
-            <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>Vous serez retiré de la tontine et tous les membres seront notifiés.</p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>{t.leaveTontineDesc}</p>
             {!confirmLeave ? (
-              <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Quitter cette tontine</button>
+              <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.leaveTontineBtn}</button>
             ) : (
               <div>
                 <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Êtes-vous sûr de vouloir quitter ?</p>
@@ -340,8 +340,8 @@ export default function SettingsTab() {
           <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 8px' }}>{t.becomeAdminInfo}</p>
           <input style={inp} placeholder={t.adminCode} value={adminCode} onChange={e => setAdminCode(e.target.value)} />
           <Pill text={t.validate} color={C.primary} onClick={async () => {
-            if (!adminCode.trim()) return showError('Entrez le code admin');
-            try { await becomeAdmin(adminCode); showSuccess('Vous êtes maintenant administrateur !'); setAdminCode(''); }
+            if (!adminCode.trim()) return showError(t.enterAdminCode2);
+            try { await becomeAdmin(adminCode); showSuccess(t.nowAdmin); setAdminCode(''); }
             catch (e) { showError(e.message); }
           }} />
         </Sec>
@@ -349,66 +349,66 @@ export default function SettingsTab() {
 
       <Sec id="notifs" Icon={Bell} title="Notifications" open={open} onToggle={tog} C={C}>
         {notifState === 'unsupported' ? (
-          <p style={{ fontSize: 13, color: C.subtext, margin: 0 }}>Les notifications ne sont pas supportées sur ce navigateur.</p>
+          <p style={{ fontSize: 13, color: C.subtext, margin: 0 }}>{t.notifUnsupported}</p>
         ) : notifState === 'granted' ? (
-          <p style={{ fontSize: 13, color: '#2DC653', fontWeight: 700, margin: 0 }}>✅ Notifications activées sur cet appareil.</p>
+          <p style={{ fontSize: 13, color: '#2DC653', fontWeight: 700, margin: 0 }}>{t.notifsEnabledAlready}</p>
         ) : notifState === 'denied' ? (
           <p style={{ fontSize: 13, color: C.subtext, margin: 0, lineHeight: 1.6 }}>
-            🔕 Notifications bloquées. Pour les réactiver, allez dans les réglages de votre navigateur pour ce site et autorisez les notifications.
+            {t.notifBlocked}
           </p>
         ) : (
           <>
             {isIOS() && !isStandalone() && (
               <div style={{ background: '#FFF8E1', border: '1px solid #FFD54F', borderRadius: 12, padding: '10px 14px', marginBottom: 12 }}>
                 <p style={{ margin: 0, fontSize: 12, color: '#E65100', lineHeight: 1.6 }}>
-                  ⚠️ Sur iPhone/iPad, les notifications ne fonctionnent que si l'application est installée (voir ci-dessous). Installez-la d'abord.
+                  {t.iosNotifWarning}
                 </p>
               </div>
             )}
             <p style={{ fontSize: 13, color: C.subtext, margin: '0 0 12px' }}>
-              Activez les notifications pour être prévenu des nouveaux messages, sondages et rappels de cotisation.
+              {t.enableNotifsDesc}
             </p>
-            <Pill text="🔔 Activer les notifications" color={C.primary} onClick={async () => {
+            <Pill text={t.enableNotifsBtn} color={C.primary} onClick={async () => {
               const token = await requestNotificationPermission();
               setNotifState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
               if (token) {
                 await updateUserProfile({ fcmToken: token });
-                showSuccess('Notifications activées !');
+                showSuccess(t.notifsActivated);
               }
             }} />
           </>
         )}
       </Sec>
 
-      <Sec id="install" Icon={Smartphone} title="Installer l'application" open={open} onToggle={tog} C={C}>
+      <Sec id="install" Icon={Smartphone} title={t.installApp} open={open} onToggle={tog} C={C}>
         {isStandalone() ? (
-          <p style={{ fontSize: 13, color: '#2DC653', fontWeight: 700, margin: 0 }}>✅ L'application est déjà installée sur cet appareil.</p>
+          <p style={{ fontSize: 13, color: '#2DC653', fontWeight: 700, margin: 0 }}>{t.installedAlready}</p>
         ) : isIOS() ? (
           <div>
             <p style={{ fontSize: 13, color: C.text, margin: '0 0 10px', lineHeight: 1.6 }}>
-              Sur iPhone/iPad, Apple ne permet pas d'installer directement par bouton. Voici comment faire :
+              {t.iosInstallIntro}
             </p>
             <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: C.subtext, lineHeight: 1.9 }}>
-              <li>Appuyez sur l'icône <strong>Partager</strong> (le carré avec une flèche) en bas de Safari</li>
-              <li>Faites défiler et choisissez <strong>"Sur l'écran d'accueil"</strong></li>
-              <li>Appuyez sur <strong>"Ajouter"</strong></li>
+              <li>{t.iosStep1} <strong>{t.iosStep1Bold}</strong> {t.iosStep1End}</li>
+              <li>{t.iosStep2} <strong>{t.iosStep2Bold}</strong></li>
+              <li>{t.iosStep3} <strong>{t.iosStep3Bold}</strong></li>
             </ol>
           </div>
         ) : installable ? (
           <>
             <p style={{ fontSize: 13, color: C.subtext, margin: '0 0 12px' }}>
-              Installez l'application directement sur votre appareil pour y accéder comme une vraie application, avec son icône.
+              {t.installIntro}
             </p>
-            <Pill text="📲 Installer maintenant" color={C.primary} onClick={async () => {
+            <Pill text={t.installNowBtn} color={C.primary} onClick={async () => {
               const result = await promptInstall();
               setInstallResult(result.outcome === 'accepted' ? 'success' : result.outcome === 'dismissed' ? 'dismissed' : '');
             }} />
-            {installResult === 'success' && <p style={{ margin: '10px 0 0', fontSize: 12, color: '#2DC653' }}>✅ Installation en cours...</p>}
-            {installResult === 'dismissed' && <p style={{ margin: '10px 0 0', fontSize: 12, color: C.subtext }}>Installation annulée.</p>}
+            {installResult === 'success' && <p style={{ margin: '10px 0 0', fontSize: 12, color: '#2DC653' }}>{t.installInProgress}</p>}
+            {installResult === 'dismissed' && <p style={{ margin: '10px 0 0', fontSize: 12, color: C.subtext }}>{t.installCancelled}</p>}
           </>
         ) : (
           <p style={{ fontSize: 13, color: C.subtext, margin: 0, lineHeight: 1.6 }}>
-            Utilisez le menu de votre navigateur (généralement les trois points ⋮) puis "Installer l'application" ou "Ajouter à l'écran d'accueil".
+            {t.installFallback}
           </p>
         )}
       </Sec>
@@ -418,23 +418,23 @@ export default function SettingsTab() {
           <div style={{ fontSize: 40 }}>🇨🇲</div>
         </div>
         <p style={{ margin: '0 0 10px', fontSize: 13, color: C.text, lineHeight: 1.7 }}>
-          <strong>Tontine Structurelle</strong> est une application pensée pour moderniser la gestion des tontines camerounaises — sans changer l'esprit de solidarité qui les rend uniques.
+          <strong>Tontine Structurelle</strong> {t.aboutPara1}
         </p>
         <p style={{ margin: '0 0 10px', fontSize: 13, color: C.subtext, lineHeight: 1.7 }}>
-          Elle permet de créer et gérer plusieurs tontines, suivre les cotisations et pénalités en temps réel, organiser la rotation des bénéficiaires, communiquer par chat, lancer des sondages, et soutenir les membres en difficulté via l'onglet Aide — le tout accessible à tous les membres, où qu'ils soient.
+          {t.aboutPara2}
         </p>
         <p style={{ margin: 0, fontSize: 13, color: C.subtext, lineHeight: 1.7 }}>
-          Chaque administrateur garde le contrôle total de sa tontine, tandis que les membres suivent tout en toute transparence.
+          {t.aboutPara3}
         </p>
         <div style={{ background: C.primary + '15', borderRadius: 12, padding: '10px 14px', marginTop: 14, textAlign: 'center' }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: C.primary }}>Développée par Mr BERTOL.T ✨</p>
-          <p style={{ margin: '4px 0 0', fontSize: 11, color: C.subtext }}>Version 1.0.0</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: C.primary }}>{t.developedBy}</p>
+          <p style={{ margin: '4px 0 0', fontSize: 11, color: C.subtext }}>{t.versionLabel}</p>
         </div>
       </Sec>
 
-      <Sec id="share" Icon={Share2} title="Partager l'application" open={open} onToggle={tog} C={C}>
+      <Sec id="share" Icon={Share2} title={t.shareApp} open={open} onToggle={tog} C={C}>
         <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 12px', lineHeight: 1.6 }}>
-          Faites découvrir Tontine Structurelle à votre entourage.
+          {t.shareDesc}
         </p>
         <Pill text="📤 Partager" color={C.primary} onClick={async () => {
           const shareData = {
@@ -451,12 +451,12 @@ export default function SettingsTab() {
         }} />
       </Sec>
 
-      <Sec id="feedback" Icon={MessageCircle} title="Aide & Suggestions" open={open} onToggle={tog} C={C}>
+      <Sec id="feedback" Icon={MessageCircle} title={t.helpSuggestions} open={open} onToggle={tog} C={C}>
         <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 12px', lineHeight: 1.6 }}>
-          Un problème avec l'application ? Une idée pour l'améliorer ? Écrivez-nous, votre message nous parvient directement.
+          {t.feedbackIntro}
         </p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-          {[['problem', '⚠️ Signaler un problème'], ['suggestion', '💡 Suggestion']].map(([v, l]) => (
+          {[['problem', t.reportProblem], ['suggestion', t.suggestionLabel]].map(([v, l]) => (
             <button key={v} onClick={() => setFeedbackType(v)} style={{
               flex: 1, padding: '9px 6px', borderRadius: 12, cursor: 'pointer', fontSize: 12, fontWeight: 700,
               border: `2px solid ${feedbackType === v ? C.primary : C.border}`,
@@ -468,7 +468,7 @@ export default function SettingsTab() {
         <textarea
           value={feedbackMessage}
           onChange={e => setFeedbackMessage(e.target.value)}
-          placeholder={feedbackType === 'problem' ? 'Décrivez ce qui ne fonctionne pas...' : 'Décrivez votre idée...'}
+          placeholder={feedbackType === 'problem' ? t.describeIssue : t.describeIdea}
           style={{ width: '100%', minHeight: 90, padding: 11, borderRadius: 10, border: `2px solid ${C.border}`, fontSize: 13, resize: 'vertical', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', marginBottom: 10, background: C.inputBg, color: C.text }}
         />
         <Pill text={feedbackState === 'sending' ? 'Envoi...' : 'Envoyer'} color={C.primary} disabled={feedbackState === 'sending'} onClick={async () => {
@@ -476,7 +476,7 @@ export default function SettingsTab() {
           setFeedbackState('sending');
           const result = await submitFeedback(feedbackType, feedbackMessage);
           if (result.success) {
-            showSuccess('Message envoyé, merci !');
+            showSuccess(t.messageSent);
             setFeedbackMessage('');
           } else {
             showError('Échec de l\'envoi, réessayez.');
