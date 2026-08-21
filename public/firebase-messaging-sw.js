@@ -16,8 +16,8 @@ messaging.onBackgroundMessage((payload) => {
   const { title, body, icon } = payload.notification;
   self.registration.showNotification(title, {
     body,
-    icon: icon || '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: icon || '/icon-192-v1.png',
+    badge: '/icon-192-v1.png',
     vibrate: [200, 100, 200],
   });
 });
