@@ -171,13 +171,13 @@ export function MembersTab() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <p style={{ margin: 0, fontSize: 13, color: C.subtext }}>{members.length} membres</p>
+        <p style={{ margin: 0, fontSize: 13, color: C.subtext }}>{members.length} {t.membersCountLabel}</p>
       </div>
 
       {/* Invite code section for admins */}
       {isAdmin && tn?.inviteCode && (
         <Card C={C} color={tn.color}>
-          <p style={{ margin: '0 0 8px', fontWeight: 700, color: tn.color, fontSize: 13 }}>🔗 Code d'invitation membres</p>
+          <p style={{ margin: '0 0 8px', fontWeight: 700, color: tn.color, fontSize: 13 }}>{t.memberInviteCodeHeader}</p>
           <p style={{ margin: '0 0 8px', fontSize: 12, color: C.subtext }}>{t.shareCodeMemberInfo}</p>
           <div style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
             <div style={{ flex: 1 }}>
@@ -251,7 +251,7 @@ export function ParticipationTab() {
       </Card>
 
       <div style={{ display: 'flex', alignItems: 'center', padding: '0 4px 8px', gap: 10 }}>
-        <div style={{ flex: 1 }}><p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: C.subtext, letterSpacing: 1 }}>MEMBRE</p></div>
+        <div style={{ flex: 1 }}><p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: C.subtext, letterSpacing: 1 }}>{t.memberColHeader}</p></div>
         <span style={{ fontSize: 12, fontWeight: 800, color: '#2DC653', width: 36, textAlign: 'center' }}>C</span>
         <span style={{ fontSize: 12, fontWeight: 800, color: '#E63946', width: 36, textAlign: 'center' }}>NC</span>
         <span style={{ fontSize: 12, fontWeight: 800, color: C.accent, width: 36, textAlign: 'center' }}>🧾</span>
@@ -730,7 +730,7 @@ export function StatsTab() {
       )}
 
       <Card C={C}>
-        <p style={{ margin: '0 0 12px', fontWeight: 800, fontSize: 14, color: C.text }}>✅ Participation actuelle</p>
+        <p style={{ margin: '0 0 12px', fontWeight: 800, fontSize: 14, color: C.text }}>{t.currentParticipation}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 10 }}>
           <div style={{ position: 'relative', width: 70, height: 70 }}>
             <svg width="70" height="70" style={{ transform: 'rotate(-90deg)' }}>
@@ -743,7 +743,7 @@ export function StatsTab() {
           </div>
           <div>
             <p style={{ margin: 0, fontWeight: 800, fontSize: 20, color: C.text }}>{fmt(total)}</p>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: C.subtext }}>{paid}/{members.length} membres</p>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: C.subtext }}>{paid}/{members.length} {t.membersCountLabel}</p>
           </div>
         </div>
         {membersWithRealRate.map(m => (
@@ -770,7 +770,7 @@ export function StatsTab() {
             <Av initials={m.av} color={m.color} size={36} img={m.avatar} />
             <div style={{ flex: 1 }}>
               <p style={{ margin: 0, fontWeight: 700, fontSize: 13, color: C.text }}>{m.name}</p>
-              <p style={{ margin: 0, fontSize: 12, color: C.subtext }}>{m.realRate}% de participation</p>
+              <p style={{ margin: 0, fontSize: 12, color: C.subtext }}>{m.realRate}% {t.ofParticipationSuffix}</p>
             </div>
           </div>
         ))}
@@ -814,7 +814,7 @@ export function AdminTab() {
           <Av initials="SA" color={tn?.color || C.primary} size={54} flag />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <p style={{ margin: 0, fontWeight: 800, fontSize: 15, color: C.text }}>{tn?.superAdminName || 'Super Administrateur'}</p>
+              <p style={{ margin: 0, fontWeight: 800, fontSize: 15, color: C.text }}>{tn?.superAdminName || t.superAdminFallback}</p>
               <Badge text={t.superAdmin} color={tn?.color || C.primary} />
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: C.subtext }}>{t.tontineCreator}</p>
@@ -824,7 +824,7 @@ export function AdminTab() {
 
       {otherAdmins.length > 0 && (
         <div style={{ marginBottom: 14 }}>
-          <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: C.subtext, letterSpacing: 0.5 }}>AUTRES ADMINISTRATEURS</p>
+          <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: C.subtext, letterSpacing: 0.5 }}>{t.otherAdminsHeader}</p>
           {otherAdmins.map(m => (
             <div key={m.uid} style={{ background: C.card, borderRadius: 16, padding: '12px 14px', marginBottom: 8, boxShadow: '0 4px 16px rgba(0,0,0,0.07)', display: 'flex', alignItems: 'center', gap: 12 }}>
               <Av initials={m.av} color={m.color} size={42} flag img={m.avatar} />

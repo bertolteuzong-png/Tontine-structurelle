@@ -426,7 +426,7 @@ export function TontineProvider({ children }) {
       createdBy: userProfile.name,
       createdAt: serverTimestamp(),
     });
-    triggerNotification(activeTontineId, `🗳️ Nouveau sondage — ${activeTontine?.name}`, question);
+    triggerNotification(activeTontineId, tr.newPollNotifTitle.replace('{tontine}', activeTontine?.name), question);
   };
 
   // Vote on poll
