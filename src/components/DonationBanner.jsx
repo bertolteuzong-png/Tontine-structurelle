@@ -8,7 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 export default function DonationBanner() {
   const { user, userProfile } = useAuth();
   const { devSettings } = useTontine();
-  const { C } = useTheme();
+  const { C, t } = useTheme();
   const [open, setOpen] = useState(false);
   // Initialised from the real saved value so a page reload doesn't make an
   // already-thanked donor look like they never donated.
@@ -21,7 +21,7 @@ export default function DonationBanner() {
     if (user) {
       await updateDoc(doc(db, 'ts_users', user.uid), {
         hasDonated: true,
-        donationDate: new Date().toLocaleDateString('fr-FR'),
+        donationDate: new Date().toLocaleDateString(t.dateLocale),
       });
     }
     setTimeout(() => setShowThanks(false), 4000);
@@ -35,8 +35,8 @@ export default function DonationBanner() {
       animation: 'pulse 1s ease-in-out',
     }}>
       <div style={{ fontSize: 48, marginBottom: 8 }}>🎉</div>
-      <p style={{ margin: 0, color: '#fff', fontWeight: 900, fontSize: 18 }}>Merci pour votre soutien !</p>
-      <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>Votre générosité nous aide à améliorer l'application. 🙏</p>
+      <p style={{ margin: 0, color: '#fff', fontWeight: 900, fontSize: 18 }}>{t.thankYouTitle}</p>
+      <p style={{ margin: '6px 0 0', color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>{t.thankYouDesc}</p>
     </div>
   );
 
@@ -51,10 +51,10 @@ export default function DonationBanner() {
         <span style={{ fontSize: 28, flexShrink: 0 }}>🙏</span>
         <div style={{ flex: 1 }}>
           <p style={{ margin: '0 0 6px', color: '#FFD700', fontWeight: 900, fontSize: 14, fontFamily: 'Georgia, serif' }}>
-            Vous aimez cette application ?
+            {t.donationQuestion}
           </p>
           <p style={{ margin: '0 0 10px', color: 'rgba(255,255,255,0.85)', fontSize: 12, lineHeight: 1.6 }}>
-            Soutenez son développement par un don via Orange Money ou MTN MoMo. Chaque contribution aide à améliorer le service. Merci !
+            {t.donationDesc}
           </p>
 
           {/* Bouton consulter numéros */}
@@ -63,7 +63,7 @@ export default function DonationBanner() {
             background: 'rgba(255,215,0,0.1)', color: '#FFD700',
             fontWeight: 700, cursor: 'pointer', fontSize: 12, marginBottom: open ? 10 : 0,
           }}>
-            {open ? '▲ Masquer les numéros' : '▼ Consulter les numéros de dépôt'}
+            {open ? t.hideNumbers : t.viewNumbers}
           </button>
 
           {/* Menu déroulant numéros */}
@@ -79,7 +79,7 @@ export default function DonationBanner() {
                   </div>
                 </div>
               ) : (
-                <p style={{ margin: '0 0 8px', color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>📱 MTN : Numéro bientôt disponible</p>
+                <p style={{ margin: '0 0 8px', color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>{t.numberSoonMtn}</p>
               )}
               {devSettings?.orangeNumber ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -91,7 +91,7 @@ export default function DonationBanner() {
                   </div>
                 </div>
               ) : (
-                <p style={{ margin: '0 0 12px', color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>📱 Orange : Numéro bientôt disponible</p>
+                <p style={{ margin: '0 0 12px', color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>{t.numberSoonOrange}</p>
               )}
 
               {/* Case à cocher don */}
@@ -103,7 +103,7 @@ export default function DonationBanner() {
                   style={{ width: 18, height: 18, accentColor: '#2DC653' }}
                 />
                 <span style={{ fontSize: 13, color: donated ? '#2DC653' : 'rgba(255,255,255,0.85)', fontWeight: 600 }}>
-                  {donated ? '✅ Don effectué — Merci !' : 'Cocher si vous avez effectué un don'}
+                  {donated ? t.donationDone : t.checkIfDonated}
                 </span>
               </label>
             </div>

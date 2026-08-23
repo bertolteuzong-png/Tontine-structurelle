@@ -12,24 +12,30 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { useTheme } from './ThemeContext';
 
 const AuthContext = createContext();
 
-// Friendly error messages for common Firebase Auth error codes
-const AUTH_ERROR_MESSAGES = {
-  'auth/user-not-found': 'Compte introuvable.',
-  'auth/wrong-password': 'Mot de passe incorrect.',
-  'auth/invalid-credential': 'Email ou mot de passe incorrect.',
-  'auth/email-already-in-use': 'Cet email est déjà utilisé.',
-  'auth/weak-password': 'Mot de passe trop faible (6 caractères minimum).',
-  'auth/invalid-email': 'Adresse email invalide.',
-  'auth/network-request-failed': 'Pas de connexion internet. Vérifiez votre réseau.',
-  'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
-  'auth/requires-recent-login': 'Veuillez vous reconnecter avant de refaire cette action.',
+// Friendly error messages for common Firebase Auth error codes.
+// Centralized here so LoginScreen and any other caller share the exact
+// same wording instead of maintaining their own duplicate copy.
+export const getAuthErrorMessage = (code, t) => {
+  const AUTH_ERROR_MESSAGES = {
+    'auth/user-not-found': t.authErrUserNotFound,
+    'auth/wrong-password': t.authErrWrongPassword,
+    'auth/invalid-credential': t.authErrInvalidCredential,
+    'auth/email-already-in-use': t.authErrEmailInUse,
+    'auth/weak-password': t.authErrWeakPassword,
+    'auth/invalid-email': t.authErrInvalidEmail,
+    'auth/network-request-failed': t.authErrNetwork,
+    'auth/too-many-requests': t.authErrTooManyRequests,
+    'auth/requires-recent-login': t.authErrRequiresRecentLogin,
+  };
+  return AUTH_ERROR_MESSAGES[code] || t.authErrGeneric;
 };
-export const getAuthErrorMessage = (code) => AUTH_ERROR_MESSAGES[code] || 'Une erreur est survenue. Réessayez.';
 
 export function AuthProvider({ children }) {
+  const { t } = useTheme();
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -90,7 +96,7 @@ export function AuthProvider({ children }) {
   // detects that case and lets the UI ask for the password to
   // reauthenticate, then retries.
   const deleteAccount = async (password) => {
-    if (!user) return { success: false, error: 'Non connecté.' };
+    if (!user) return { success: false, error: t.notLoggedIn };
     try {
       if (password) {
         const credential = EmailAuthProvider.credential(user.email, password);
@@ -107,10 +113,10 @@ export function AuthProvider({ children }) {
         return { success: false, needsReauth: true };
       }
       if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        return { success: false, error: 'Mot de passe incorrect.' };
+        return { success: false, error: t.authErrWrongPassword };
       }
       console.error('deleteAccount failed:', err);
-      return { success: false, error: err.message || 'Échec de la suppression.' };
+      return { success: false, error: err.message || t.deleteFailed };
     }
   };
 

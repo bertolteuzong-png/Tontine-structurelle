@@ -113,7 +113,7 @@ function NoTontineScreen() {
         padding: '8px 14px', borderRadius: 20, border: `2px solid ${C.border}`,
         background: C.card, color: C.text, fontWeight: 700, fontSize: 12, cursor: 'pointer',
       }}>
-        ← Retour à la connexion
+        ← {t.backToLogin}
       </button>
 
       <div style={{ fontSize: 64, marginBottom: 16 }}>🇨🇲</div>
@@ -128,8 +128,8 @@ function NoTontineScreen() {
         {/* Tabs créer / rejoindre */}
         <div style={{ display: 'flex', background: C.card, borderRadius: 12, padding: 4, marginBottom: 20 }}>
           {[
-            ['create', isAdmin ? '+ Créer une tontine' : '+ Créer'],
-            ['join', '🔗 Rejoindre'],
+            ['create', isAdmin ? t.createTontineTab : t.createTontineTabShort],
+            ['join', t.joinTab],
           ].map(([m, l]) => (
             <button key={m} onClick={() => setTab(m)} style={{
               flex: 1, padding: '9px 0', borderRadius: 10, border: 'none',
@@ -146,9 +146,9 @@ function NoTontineScreen() {
           {tab === 'create' ? (
             <>
               <p style={{ fontSize: 13, color: C.subtext, marginBottom: 12 }}>
-                Donnez un nom à votre tontine et choisissez une couleur :
+                {t.nameYourTontine}
               </p>
-              <input style={inp} placeholder="Nom de la tontine (ex: Tontine Femmes)" value={name} onChange={e => setName(e.target.value)} />
+              <input style={inp} placeholder={t.tontineNamePlaceholder} value={name} onChange={e => setName(e.target.value)} />
               <div style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'center' }}>
                 {['#E63946', '#2EC4B6', '#FF9F1C', '#7B2FBE', '#3A86FF', '#2DC653'].map(col => (
                   <div key={col} onClick={() => setColor(col)} style={{
@@ -159,7 +159,7 @@ function NoTontineScreen() {
                 ))}
               </div>
               <button onClick={async () => {
-                if (!name.trim()) return setError('Entrez un nom pour la tontine');
+                if (!name.trim()) return setError(t.enterTontineName);
                 setLoading(true); setError('');
                 try {
                   await createTontine({
@@ -176,22 +176,22 @@ function NoTontineScreen() {
                 color: '#fff', fontWeight: 800, fontSize: 15,
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}>
-                {loading ? 'Création...' : '🏦 Créer la tontine'}
+                {loading ? t.creating : t.createTontineBtn}
               </button>
             </>
           ) : (
             <>
               <p style={{ fontSize: 13, color: C.subtext, marginBottom: 12 }}>
-                Entrez le code d'invitation reçu de votre administrateur :
+                {t.enterInviteCodeDesc}
               </p>
               <input
                 style={inp}
-                placeholder="Code d'invitation (ex: ABC123XY)"
+                placeholder={t.inviteCodePlaceholder}
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase())}
               />
               <button onClick={async () => {
-                if (!code.trim()) return setError('Entrez un code d\'invitation');
+                if (!code.trim()) return setError(t.enterInviteCode3);
                 setLoading(true); setError('');
                 try { await joinTontine(code); }
                 catch (e) { setError(e.message); }
@@ -202,7 +202,7 @@ function NoTontineScreen() {
                 color: '#fff', fontWeight: 800, fontSize: 15,
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}>
-                {loading ? 'Recherche...' : '🔗 Rejoindre la tontine'}
+                {loading ? t.searching : t.joinTontineBtn}
               </button>
             </>
           )}
@@ -257,7 +257,7 @@ function RulesGate({ children }) {
           color: '#fff', fontWeight: 800, fontSize: 15,
           cursor: accepted ? 'pointer' : 'not-allowed',
         }}>
-          {loading ? 'Chargement...' : 'Accéder à la tontine 🚀'}
+          {loading ? t.loadingEllipsis : t.accessTontineBtn}
         </button>
       </div>
     </div>
@@ -287,7 +287,7 @@ function MainApp() {
       // console, which nobody actually looks at).
       const unsub = onForegroundMessage((payload) => {
         setFgNotif({
-          title: payload.notification?.title || 'Nouvelle notification',
+          title: payload.notification?.title || t.newNotificationDefault,
           body: payload.notification?.body || '',
         });
         setTimeout(() => setFgNotif(null), 5000);

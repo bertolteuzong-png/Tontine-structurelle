@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, getAuthErrorMessage } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 export default function LoginScreen() {
@@ -26,11 +26,11 @@ export default function LoginScreen() {
   const handleSubmit = async () => {
     setError('');
     if (!email.trim() || !pass.trim()) {
-      setError('Veuillez remplir l\'email et le mot de passe.');
+      setError(t.fillEmailPassword);
       return;
     }
     if (mode === 'register' && !name.trim()) {
-      setError('Veuillez entrer votre nom complet.');
+      setError(t.enterFullName);
       return;
     }
     setLoading(true);
@@ -41,14 +41,7 @@ export default function LoginScreen() {
         await register(email, pass, name, role);
       }
     } catch (e) {
-      const msgs = {
-        'auth/user-not-found': 'Compte introuvable.',
-        'auth/wrong-password': 'Mot de passe incorrect.',
-        'auth/email-already-in-use': 'Email déjà utilisé.',
-        'auth/weak-password': 'Mot de passe trop faible (6 caractères min).',
-        'auth/invalid-email': 'Email invalide.',
-      };
-      setError(msgs[e.code] || 'Une erreur est survenue.');
+      setError(getAuthErrorMessage(e.code, t));
     }
     setLoading(false);
   };
@@ -59,7 +52,7 @@ export default function LoginScreen() {
       await resetPassword(forgotEmail);
       setSent(true);
     } catch (e) {
-      setError('Email introuvable.');
+      setError(t.emailNotFound);
     }
     setLoading(false);
   };
@@ -84,7 +77,7 @@ export default function LoginScreen() {
               <p style={{ color: '#888', fontSize: 14, marginBottom: 8 }}>{t.checkEmail}</p>
               <div style={{ background: '#FFF8E1', border: '1px solid #FFD54F', borderRadius: 12, padding: '10px 14px', marginBottom: 20, textAlign: 'left' }}>
                 <p style={{ margin: 0, fontSize: 12, color: '#E65100', lineHeight: 1.5 }}>
-                  📁 Vous ne le voyez pas ? Vérifiez votre dossier <strong>Spams / Courriers indésirables</strong> — ces emails y arrivent parfois.
+                  {t.spamFolderWarning.split(/\{strong\}|\{\/strong\}/).map((part, i) => i === 1 ? <strong key={i}>{part}</strong> : part)}
                 </p>
               </div>
               <button onClick={() => { setForgot(false); setSent(false); }} style={{
@@ -127,7 +120,7 @@ export default function LoginScreen() {
             Tontine Structurelle
           </h1>
           <p style={{ color: 'rgba(255,255,255,0.85)', margin: '6px 0 0', fontSize: 13 }}>
-            La tontine moderne du Cameroun
+            {t.tontineTagline}
           </p>
         </div>
 

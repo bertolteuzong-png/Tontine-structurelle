@@ -40,7 +40,7 @@ export default function ThemeSelector() {
             </div>
             <div style={{ background: th.card, padding: '4px 10px 8px' }}>
               <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: th.text }}>{th.name}</p>
-              {th.dark && <span style={{ fontSize: 10, color: th.subtext }}>Mode sombre</span>}
+              {th.dark && <span style={{ fontSize: 10, color: th.subtext }}>{t.darkMode}</span>}
             </div>
           </div>
         ))}

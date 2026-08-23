@@ -24,7 +24,7 @@ export function HomeTab() {
 
   const rotation = members.map((m, i) => ({
     pos: m.pos, name: m.name,
-    date: getNextDate(tn.startDate, tn.frequency, m.pos),
+    date: getNextDate(tn.startDate, tn.frequency, m.pos, t),
     status: i < (tn.currentCycle - 1) ? 'done' : i === (tn.currentCycle - 1) ? 'current' : 'upcoming',
   }));
   const current = rotation.find(r => r.status === 'current');
@@ -51,7 +51,7 @@ export function HomeTab() {
           </div>
         </div>
         <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 12, padding: '9px 13px' }}>
-          <p style={{ margin: 0, fontSize: 12 }}>📱 {t.deposit} : <strong>{tn.depositPhone || 'Non défini'}</strong></p>
+          <p style={{ margin: 0, fontSize: 12 }}>📱 {t.deposit} : <strong>{tn.depositPhone || t.notSet}</strong></p>
         </div>
       </div>
 
@@ -60,7 +60,7 @@ export function HomeTab() {
         <Card C={C} color="#E63946">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <p style={{ margin: 0, fontSize: 10, color: '#E63946', fontWeight: 700, letterSpacing: 1 }}>⚠️ TOTAL PÉNALITÉS</p>
+              <p style={{ margin: 0, fontSize: 10, color: '#E63946', fontWeight: 700, letterSpacing: 1 }}>{t.totalPenalties}</p>
               <p style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 900, color: C.text }}>{fmt(penaltyTotal)}</p>
             </div>
             <span style={{ fontSize: 32 }}>⚠️</span>
@@ -178,17 +178,17 @@ export function MembersTab() {
       {isAdmin && tn?.inviteCode && (
         <Card C={C} color={tn.color}>
           <p style={{ margin: '0 0 8px', fontWeight: 700, color: tn.color, fontSize: 13 }}>🔗 Code d'invitation membres</p>
-          <p style={{ margin: '0 0 8px', fontSize: 12, color: C.subtext }}>Partagez ce code pour qu'un nouveau membre rejoigne cette tontine :</p>
+          <p style={{ margin: '0 0 8px', fontSize: 12, color: C.subtext }}>{t.shareCodeMemberInfo}</p>
           <div style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
             <div style={{ flex: 1 }}>
-              <p style={{ margin: 0, fontSize: 11, color: C.subtext, marginBottom: 2 }}>Code d'invitation :</p>
+              <p style={{ margin: 0, fontSize: 11, color: C.subtext, marginBottom: 2 }}>{t.inviteCode} :</p>
               <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: tn.color, letterSpacing: 3 }}>{tn.inviteCode}</p>
             </div>
             <button onClick={copyInviteCode} style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: copied ? '#2DC653' : tn.color, color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
-              {copied ? '✓ Copié !' : '📋 Copier'}
+              {copied ? t.copied : t.copyBtn}
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: 11, color: C.subtext }}>💡 Le membre entre ce code dans Paramètres → Rejoindre via code après son inscription.</p>
+          <p style={{ margin: 0, fontSize: 11, color: C.subtext }}>{t.joinCodeHint}</p>
         </Card>
       )}
 
@@ -227,7 +227,7 @@ export function ParticipationTab() {
   const toggle = async (id, name, type) => {
     await toggleParticipation(id, name, type);
     if (type === 'C') setToast({ msg: `✅ ${name} — +${fmt(tn.amount)}`, color: '#2DC653' });
-    else setToast({ msg: `⚠️ ${name} pénalisé(e) — ${fmt(tn.penaltyAmount)}`, color: '#E63946' });
+    else setToast({ msg: t.penalizedToast.replace('{name}', name).replace('{amount}', fmt(tn.penaltyAmount)), color: '#E63946' });
     setTimeout(() => setToast(null), 2500);
   };
 
@@ -274,7 +274,7 @@ export function ParticipationTab() {
                 </button>
               );
             })}
-            <button onClick={() => m.paid && exportReceiptPDF(m.name, tn?.amount || 0, tn?.name || '', new Date().toLocaleDateString('fr-FR'))} style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: m.paid ? 'pointer' : 'default', background: m.paid ? `${C.accent}15` : '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
+            <button onClick={() => m.paid && exportReceiptPDF(m.name, tn?.amount || 0, tn?.name || '', new Date().toLocaleDateString(t.dateLocale), t)} style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: m.paid ? 'pointer' : 'default', background: m.paid ? `${C.accent}15` : '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
               {m.paid ? '🧾' : '—'}
             </button>
           </div>
@@ -330,7 +330,7 @@ export function ChatTab() {
       const compressed = await compressImage(file, { maxDimension: 900, quality: 0.65 });
       await handleSend(compressed, 'image');
     } catch (err) {
-      setRecError(err.message);
+      setRecError(err.message === 'NOT_AN_IMAGE' ? t.notAnImage : err.message);
       setTimeout(() => setRecError(''), 3000);
     }
     setUploading(false);
@@ -351,7 +351,7 @@ export function ChatTab() {
         });
       }, 1000);
     } catch (err) {
-      setRecError(err.message || 'Micro indisponible. Vérifiez les autorisations.');
+      setRecError(err.message === 'AUDIO_NOT_SUPPORTED' ? t.audioNotSupported : (err.message || t.micUnavailable));
       setTimeout(() => setRecError(''), 3500);
     }
   };
@@ -364,7 +364,7 @@ export function ChatTab() {
       const { dataUrl, durationSec } = await recorderRef.current.stop();
       await handleSend(dataUrl, 'audio', { duration: durationSec });
     } catch (err) {
-      setRecError('Impossible d\'envoyer le vocal.');
+      setRecError(t.voiceSendFailed);
       setTimeout(() => setRecError(''), 3000);
     }
     recorderRef.current = null;
@@ -437,9 +437,9 @@ export function ChatTab() {
                 </div>
                 {confirmDeleteId === msg.id ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <span style={{ fontSize: 10, color: '#E63946', fontWeight: 700 }}>Supprimer ?</span>
-                    <button onClick={() => { deleteMessage(msg.id); setConfirmDeleteId(null); }} style={{ fontSize: 10, color: '#fff', background: '#E63946', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontWeight: 700 }}>Oui</button>
-                    <button onClick={() => setConfirmDeleteId(null)} style={{ fontSize: 10, color: C.subtext, background: 'none', border: 'none', cursor: 'pointer' }}>Annuler</button>
+                    <span style={{ fontSize: 10, color: '#E63946', fontWeight: 700 }}>{t.deleteQuestion}</span>
+                    <button onClick={() => { deleteMessage(msg.id); setConfirmDeleteId(null); }} style={{ fontSize: 10, color: '#fff', background: '#E63946', border: 'none', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontWeight: 700 }}>{t.yesGeneric}</button>
+                    <button onClick={() => setConfirmDeleteId(null)} style={{ fontSize: 10, color: C.subtext, background: 'none', border: 'none', cursor: 'pointer' }}>{t.cancel}</button>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, justifyContent: isOwn ? 'flex-end' : 'flex-start' }}>
@@ -480,7 +480,7 @@ export function ChatTab() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: `${tn?.color}12`, borderRadius: 10, padding: '7px 10px', marginBottom: 8 }}>
             <span style={{ fontSize: 14 }}>↩️</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: tn?.color }}>Réponse à {replyTo.author}</p>
+              <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: tn?.color }}>{t.replyingTo.replace('{author}', '')}{replyTo.author}</p>
               <p style={{ margin: 0, fontSize: 11, color: C.subtext, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {replyTo.type === 'text' ? replyTo.text : replyTo.type === 'image' ? '📷 Photo' : '🎤 Vocal'}
               </p>
@@ -574,7 +574,7 @@ export function PollsTab() {
                 </div>
               );
             })}
-            {!hasVoted && <p style={{ margin: '8px 0 0', fontSize: 11, color: C.subtext, textAlign: 'center' }}>👆 Cliquez sur une option pour voter</p>}
+            {!hasVoted && <p style={{ margin: '8px 0 0', fontSize: 11, color: C.subtext, textAlign: 'center' }}>{t.clickToVote}</p>}
           </Card>
         );
       })}
@@ -628,7 +628,7 @@ export function AidTab() {
           <span style={{ fontWeight: 800, color: C.accent, fontSize: 13 }}>{fmt(aid.collected)}</span>
           <span style={{ fontSize: 12, color: C.subtext }}>{pct}% / {fmt(aid.goal)}</span>
         </div>
-        {isAdmin && <button onClick={() => saveAid({ ...aid, active: false })} style={{ marginTop: 12, padding: '8px 16px', borderRadius: 10, border: 'none', background: '#E6394615', color: '#E63946', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Désactiver l'aide</button>}
+        {isAdmin && <button onClick={() => saveAid({ ...aid, active: false })} style={{ marginTop: 12, padding: '8px 16px', borderRadius: 10, border: 'none', background: '#E6394615', color: '#E63946', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.deactivateAid}</button>}
       </Card>
 
       <p style={{ fontWeight: 700, color: C.subtext, marginBottom: 8, fontSize: 12 }}>{t.contributions} :</p>
@@ -675,7 +675,7 @@ export function HistoryTab() {
           <button key={v} onClick={() => setFilter(v)} style={{ padding: '6px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', background: filter === v ? tn?.color : C.bg, color: filter === v ? '#fff' : C.subtext, fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}>{l}</button>
         ))}
       </div>
-      <button onClick={() => exportHistoryPDF(history, tn?.name || '', filter)} style={{ width: '100%', padding: 11, borderRadius: 14, border: `2px solid ${tn?.color}`, background: tn?.color + '10', color: tn?.color, fontWeight: 700, cursor: 'pointer', marginBottom: 14, fontSize: 13 }}>{t.exportPdf}</button>
+      <button onClick={() => exportHistoryPDF(history, tn?.name || '', filter, t)} style={{ width: '100%', padding: 11, borderRadius: 14, border: `2px solid ${tn?.color}`, background: tn?.color + '10', color: tn?.color, fontWeight: 700, cursor: 'pointer', marginBottom: 14, fontSize: 13 }}>{t.exportPdf}</button>
       {Object.entries(grouped).map(([period, items]) => (
         <div key={period}>
           <p style={{ fontWeight: 800, color: C.subtext, margin: '12px 0 7px', fontSize: 11, letterSpacing: 0.5 }}>{period}</p>
@@ -717,14 +717,14 @@ export function StatsTab() {
           <div style={{ width: `${((tn?.currentCycle || 1) / (tn?.totalCycles || 10)) * 100}%`, height: '100%', background: 'rgba(255,255,255,0.9)', borderRadius: 10 }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>{tn?.currentCycle || 1} complétés</span>
-          <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>{(tn?.totalCycles || 10) - (tn?.currentCycle || 1)} restants</span>
+          <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>{tn?.currentCycle || 1} {t.completedLabel}</span>
+          <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>{(tn?.totalCycles || 10) - (tn?.currentCycle || 1)} {t.remainingLabel}</span>
         </div>
       </Card>
 
       {penaltyTotal > 0 && (
         <Card C={C} color="#E63946">
-          <p style={{ margin: '0 0 4px', fontSize: 10, color: '#E63946', fontWeight: 700 }}>⚠️ FOND DE PÉNALITÉS</p>
+          <p style={{ margin: '0 0 4px', fontSize: 10, color: '#E63946', fontWeight: 700 }}>{t.penaltyFund}</p>
           <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: C.text }}>{fmt(penaltyTotal)}</p>
         </Card>
       )}
@@ -817,7 +817,7 @@ export function AdminTab() {
               <p style={{ margin: 0, fontWeight: 800, fontSize: 15, color: C.text }}>{tn?.superAdminName || 'Super Administrateur'}</p>
               <Badge text={t.superAdmin} color={tn?.color || C.primary} />
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: C.subtext }}>Créateur de la tontine</p>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: C.subtext }}>{t.tontineCreator}</p>
           </div>
         </div>
       </div>
@@ -835,11 +835,11 @@ export function AdminTab() {
               {isSuperAdmin && (
                 confirmRemove === m.uid ? (
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button onClick={() => handleRemove(m.uid)} style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Confirmer</button>
-                    <button onClick={() => setConfirmRemove(null)} style={{ padding: '6px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: 'none', color: C.subtext, fontSize: 11, cursor: 'pointer' }}>Annuler</button>
+                    <button onClick={() => handleRemove(m.uid)} style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>{t.confirmGeneric}</button>
+                    <button onClick={() => setConfirmRemove(null)} style={{ padding: '6px 10px', borderRadius: 8, border: `1px solid ${C.border}`, background: 'none', color: C.subtext, fontSize: 11, cursor: 'pointer' }}>{t.cancel}</button>
                   </div>
                 ) : (
-                  <button onClick={() => setConfirmRemove(m.uid)} style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: '#FFE5E8', color: '#E63946', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>Retirer</button>
+                  <button onClick={() => setConfirmRemove(m.uid)} style={{ padding: '6px 10px', borderRadius: 8, border: 'none', background: '#FFE5E8', color: '#E63946', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>{t.remove}</button>
                 )
               )}
             </div>
@@ -852,17 +852,17 @@ export function AdminTab() {
           <button onClick={() => setShow(!show)} style={{ width: '100%', padding: 13, borderRadius: 14, border: `2px solid ${tn?.color}`, background: tn?.color + '10', color: tn?.color, fontWeight: 700, cursor: 'pointer', fontSize: 13, marginBottom: 10 }}>{t.addAdmin}</button>
           {show && (
             <Card C={C} color={tn?.color}>
-              <p style={{ margin: '0 0 7px', fontWeight: 700, color: tn?.color, fontSize: 13 }}>Code invitation admin :</p>
+              <p style={{ margin: '0 0 7px', fontWeight: 700, color: tn?.color, fontSize: 13 }}>{t.adminInviteCodeHeader} :</p>
               <div style={{ background: C.bg, borderRadius: 10, padding: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ flex: 1 }}>
-                  <p style={{ margin: 0, fontSize: 11, color: C.subtext, marginBottom: 2 }}>Code :</p>
+                  <p style={{ margin: 0, fontSize: 11, color: C.subtext, marginBottom: 2 }}>{t.adminCode} :</p>
                   <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: tn?.color, letterSpacing: 3 }}>{tn?.adminInviteCode || 'XXXXXXXX'}</p>
                 </div>
                 <button onClick={() => { navigator.clipboard.writeText(tn?.adminInviteCode || ''); setCopied(true); setTimeout(() => setCopied(false), 2000); }} style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: copied ? '#2DC653' : tn?.color, color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
-                  {copied ? '✓ Copié !' : '📋 Copier'}
+                  {copied ? t.copied : t.copyBtn}
                 </button>
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 11, color: C.subtext }}>Le membre entre ce code dans Paramètres → Devenir administrateur</p>
+              <p style={{ margin: '8px 0 0', fontSize: 11, color: C.subtext }}>{t.adminCodeHint}</p>
             </Card>
           )}
         </>
@@ -900,7 +900,7 @@ export function ProfileTab() {
       const compressed = await compressImage(file, { maxDimension: 400, quality: 0.75 });
       setAvatar(compressed);
     } catch (err) {
-      setAvatarError(err.message);
+      setAvatarError(err.message === 'NOT_AN_IMAGE' ? t.notAnImage : err.message);
       setTimeout(() => setAvatarError(''), 3000);
     }
   };
@@ -912,7 +912,7 @@ export function ProfileTab() {
     setDeleting(false);
     if (result.success) return;
     if (result.needsReauth) setNeedsPassword(true);
-    else setDeleteError(result.error || 'Échec de la suppression.');
+    else setDeleteError(result.error || t.deleteFailed);
   };
 
   return (
@@ -924,7 +924,7 @@ export function ProfileTab() {
         </div>
         <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImg} />
         {avatarError && <p style={{ margin: '6px 0 0', fontSize: 12, color: '#E63946', fontWeight: 600 }}>⚠️ {avatarError}</p>}
-        <p style={{ margin: 0, fontSize: 11, color: C.subtext }}>Appuyez sur la photo pour la modifier</p>
+        <p style={{ margin: 0, fontSize: 11, color: C.subtext }}>{t.tapPhotoToEdit}</p>
       </div>
 
       <Card C={C} color={tn?.color}>
@@ -932,7 +932,7 @@ export function ProfileTab() {
         <input value={name} onChange={e => setName(e.target.value)} placeholder={t.displayName}
           style={{ width: '100%', padding: '12px', borderRadius: 12, border: `2px solid ${C.border}`, fontSize: 14, outline: 'none', background: C.inputBg, color: C.text, boxSizing: 'border-box', marginBottom: 12 }} />
         <button onClick={save} style={{ width: '100%', padding: 12, borderRadius: 12, border: 'none', background: `linear-gradient(135deg,${tn?.color || C.primary},${tn?.color || C.primary}bb)`, color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>
-          {saved ? '✅ Enregistré !' : t.saveProfile}
+          {saved ? `✅ ${t.savedExclaim}` : t.saveProfile}
         </button>
       </Card>
 
@@ -945,7 +945,7 @@ export function ProfileTab() {
           <button onClick={() => setConfirmDelete(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.deleteAccount}</button>
         ) : needsPassword ? (
           <div>
-            <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 8 }}>Pour confirmer, entrez votre mot de passe.</p>
+            <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 8 }}>{t.confirmPasswordPrompt}</p>
             <input type="password" value={deletePassword} onChange={e => setDeletePassword(e.target.value)} placeholder={t.password}
               style={{ width: '100%', padding: 11, borderRadius: 10, border: `2px solid ${C.border}`, fontSize: 14, outline: 'none', background: C.inputBg, color: C.text, boxSizing: 'border-box', marginBottom: 10 }} />
             <div style={{ display: 'flex', gap: 10 }}>
@@ -955,7 +955,7 @@ export function ProfileTab() {
           </div>
         ) : (
           <div>
-            <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Dernière confirmation — cette action est irréversible.</p>
+            <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.finalConfirmIrreversible}</p>
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={() => handleDelete()} disabled={deleting} style={{ flex: 1, padding: '9px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: deleting ? 'not-allowed' : 'pointer', fontSize: 12, opacity: deleting ? 0.6 : 1 }}>{deleting ? '...' : t.confirmDelete}</button>
               <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, padding: '9px', borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>

@@ -1,4 +1,18 @@
 import { Component } from 'react';
+import { T } from '../context/ThemeContext';
+
+// This component is deliberately mounted in main.jsx OUTSIDE of
+// <ThemeProvider>, so it cannot use the useTheme() hook (it needs to keep
+// working even if ThemeProvider itself is what crashed). Instead it reads
+// the saved language directly from localStorage -- the exact same key
+// ThemeContext uses -- and falls back to French if nothing is saved yet.
+const getLang = () => {
+  try {
+    return localStorage.getItem('ts_lang') || 'fr';
+  } catch {
+    return 'fr';
+  }
+};
 
 // Without this, any uncaught error during render tears down the entire React
 // tree with zero feedback -- exactly the "white screen, no explanation"
@@ -20,6 +34,7 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
+      const t = T[getLang()] || T.fr;
       return (
         <div style={{
           minHeight: '100vh', display: 'flex', flexDirection: 'column',
@@ -28,9 +43,9 @@ export default class ErrorBoundary extends Component {
           textAlign: 'center',
         }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>⚠️</div>
-          <h2 style={{ color: '#1A1A2E', margin: '0 0 8px' }}>Une erreur est survenue</h2>
+          <h2 style={{ color: '#1A1A2E', margin: '0 0 8px' }}>{t.errorOccurredTitle}</h2>
           <p style={{ color: '#888', fontSize: 14, marginBottom: 20, maxWidth: 320 }}>
-            Rechargez la page pour continuer. Si le problème persiste, faites une capture d'écran de ce message pour le signaler.
+            {t.errorOccurredDesc}
           </p>
           {import.meta.env.DEV && this.state.error && (
             <pre style={{
@@ -44,7 +59,7 @@ export default class ErrorBoundary extends Component {
             background: 'linear-gradient(135deg,#E63946,#FF9F1C)',
             color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer',
           }}>
-            🔄 Recharger l'application
+            {t.reloadAppBtn}
           </button>
         </div>
       );

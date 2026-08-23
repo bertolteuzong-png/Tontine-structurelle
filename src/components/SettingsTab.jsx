@@ -123,7 +123,7 @@ export default function SettingsTab() {
 
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
           <p style={{ fontSize: 12, color: C.subtext, marginBottom: 8, fontWeight: 600 }}>{t.joinViaCodeLabel}</p>
-          <input style={inp} placeholder="Entrez le code (ex: ABC123XY)" value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
+          <input style={inp} placeholder={t.joinCodePlaceholder} value={inviteCode} onChange={e => setInviteCode(e.target.value)} />
           <Pill text={t.joinTontine} color="#2EC4B6" onClick={async () => {
             if (!inviteCode.trim()) return showError(t.enterInviteCode2);
             try { await joinTontine(inviteCode); setInviteCode(''); showSuccess(t.tontineJoinedSuccess); }
@@ -138,7 +138,7 @@ export default function SettingsTab() {
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.tontineNameLabel}</p>
             <input style={inp} placeholder={tn?.name} value={tontineNameEdit} onChange={e => setTontineNameEdit(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.amount}</p>
-            <input style={inp} type="number" placeholder={`Actuel : ${tn?.amount || 2500} FCFA`} value={amount} onChange={e => setAmount(e.target.value)} />
+            <input style={inp} type="number" placeholder={`${t.currentValueLabel} : ${tn?.amount || 2500} FCFA`} value={amount} onChange={e => setAmount(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 7px', fontWeight: 600 }}>{t.frequency}</p>
             <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 10 }}>
               {[['weekly',t.weekly],['biweekly',t.biweekly],['monthly',t.monthly],['bimonthly',t.bimonthly]].map(([v,l]) => (
@@ -146,7 +146,7 @@ export default function SettingsTab() {
               ))}
             </div>
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.totalCycles}</p>
-            <input style={inp} type="number" placeholder={`Actuel : ${tn?.totalCycles || 10}`} value={totalCycles} onChange={e => setTotalCycles(e.target.value)} />
+            <input style={inp} type="number" placeholder={`${t.currentValueLabel} : ${tn?.totalCycles || 10}`} value={totalCycles} onChange={e => setTotalCycles(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.startDate}</p>
             <input style={inp} type="date" value={startDate || tn?.startDate || ''} onChange={e => setStartDate(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.depositPhone}</p>
@@ -169,7 +169,7 @@ export default function SettingsTab() {
             }} />
           </Sec>
 
-          <Sec id="cycle" Icon={RefreshCw} title="Gestion du cycle" open={open} onToggle={tog} C={C}>
+          <Sec id="cycle" Icon={RefreshCw} title={t.cycleManagementSection} open={open} onToggle={tog} C={C}>
             <div style={{ background: '#3A86FF12', borderRadius: 12, padding: 14, marginBottom: 12, border: '1px solid #3A86FF33' }}>
               <p style={{ margin: '0 0 8px', fontSize: 13, color: C.text }}>
                 {t.cycleCurrentLabel} <strong>{tn?.currentCycle || 1} / {tn?.totalCycles || 10}</strong>
@@ -186,8 +186,8 @@ export default function SettingsTab() {
               <div>
                 <p style={{ color: '#3A86FF', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmCycleQuestion} {(tn?.currentCycle || 1) + 1} ?</p>
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button onClick={async () => { await advanceCycle(); setConfirmAdvanceCycle(false); showSuccess(t.cycleActivated); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Confirmer</button>
-                  <button onClick={() => setConfirmAdvanceCycle(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
+                  <button onClick={async () => { await advanceCycle(); setConfirmAdvanceCycle(false); showSuccess(t.cycleActivated); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.confirmGeneric}</button>
+                  <button onClick={() => setConfirmAdvanceCycle(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
                 </div>
               </div>
             )}
@@ -195,7 +195,7 @@ export default function SettingsTab() {
 
           <Sec id="penalty" Icon={AlertTriangle} title={t.penalties} open={open} onToggle={tog} C={C}>
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.penaltyAmount}</p>
-            <input style={inp} type="number" placeholder={`Actuel : ${tn?.penaltyAmount || 500} FCFA`} value={penaltyAmount} onChange={e => setPenaltyAmount(e.target.value)} />
+            <input style={inp} type="number" placeholder={`${t.currentValueLabel} : ${tn?.penaltyAmount || 500} FCFA`} value={penaltyAmount} onChange={e => setPenaltyAmount(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 10px', lineHeight: 1.6 }}>
               {t.penaltyDisclaimer}
             </p>
@@ -216,12 +216,9 @@ export default function SettingsTab() {
 
           <Sec id="reminders" Icon={Bell} title={t.reminders} open={open} onToggle={tog} C={C}>
             <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 12px' }}>
-              ⚠️ Ces réglages préparent les rappels mais l'envoi automatique réel nécessite
-              un service serveur (Firebase Cloud Functions) qui n'est pas encore branché.
-              Pour l'instant ces switches sont enregistrés mais aucune notification n'est
-              déclenchée automatiquement.
+              {t.reminderNotWiredWarning}
             </p>
-            {[['24h avant la cotisation','reminder24h'],['Le matin du jour J','reminderDay'],['1h avant la limite','reminder1h']].map(([label,key]) => (
+            {[[t.reminder24hLabel,'reminder24h'],[t.reminderDayLabel,'reminderDay'],[t.reminder1hLabel,'reminder1h']].map(([label,key]) => (
               <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: `1px solid ${C.border}` }}>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.text }}>{label}</p>
                 <Toggle on={tn?.[key] !== false} onChange={() => updateTontine({ [key]: !(tn?.[key] !== false) })} color={C.primary} />
@@ -261,7 +258,7 @@ export default function SettingsTab() {
 
           <Sec id="danger" Icon={Trash2} title={t.dangerZone} open={open} onToggle={tog} C={C}>
             <div style={{ background: '#FF9F1C15', borderRadius: 12, padding: 14, marginBottom: 12, border: '1px solid #FF9F1C33' }}>
-              <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 Quitter cette tontine</p>
+              <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 {t.leaveTontineBtn}</p>
               <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>
                 {t.leaveAdminWarning}
               </p>
@@ -269,13 +266,13 @@ export default function SettingsTab() {
                 <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.leaveTontineBtn}</button>
               ) : (
                 <div>
-                  <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Êtes-vous sûr de vouloir quitter cette tontine ?</p>
+                  <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmLeaveQuestion}</p>
                   <div style={{ display: 'flex', gap: 10 }}>
                     <button onClick={async () => {
                       try { await leaveTontine(); setConfirmLeave(false); }
                       catch (e) { showError(e.message); setConfirmLeave(false); }
-                    }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Oui, quitter</button>
-                    <button onClick={() => setConfirmLeave(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
+                    }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.yesLeave}</button>
+                    <button onClick={() => setConfirmLeave(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
                   </div>
                 </div>
               )}
@@ -288,10 +285,10 @@ export default function SettingsTab() {
                 <button onClick={() => setConfirmDeleteTontine(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.delete}</button>
               ) : (
                 <div>
-                  <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Cette action est irréversible. Confirmer ?</p>
+                  <p style={{ color: '#E63946', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmDeleteIrreversible}</p>
                   <div style={{ display: 'flex', gap: 10 }}>
                     <button onClick={async () => { await deleteTontine(); setConfirmDeleteTontine(false); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#E63946', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.yesDelete}</button>
-                    <button onClick={() => setConfirmDeleteTontine(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
+                    <button onClick={() => setConfirmDeleteTontine(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
                   </div>
                 </div>
               )}
@@ -301,21 +298,21 @@ export default function SettingsTab() {
       )}
 
       {!isAdmin && (
-        <Sec id="danger-member" Icon={DoorOpen} title="Zone dangereuse" open={open} onToggle={tog} C={C}>
+        <Sec id="danger-member" Icon={DoorOpen} title={t.dangerZone} open={open} onToggle={tog} C={C}>
           <div style={{ background: '#FF9F1C15', borderRadius: 12, padding: 14, border: '1px solid #FF9F1C33' }}>
-            <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 Quitter cette tontine</p>
+            <p style={{ margin: '0 0 5px', fontWeight: 700, color: '#FF9F1C', fontSize: 13 }}>🚪 {t.leaveTontineBtn}</p>
             <p style={{ margin: '0 0 10px', fontSize: 12, color: C.subtext }}>{t.leaveTontineDesc}</p>
             {!confirmLeave ? (
               <button onClick={() => setConfirmLeave(true)} style={{ padding: '9px 16px', borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.leaveTontineBtn}</button>
             ) : (
               <div>
-                <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>⚠️ Êtes-vous sûr de vouloir quitter ?</p>
+                <p style={{ color: '#FF9F1C', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmLeaveShortQuestion}</p>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button onClick={async () => {
                     try { await leaveTontine(); setConfirmLeave(false); }
                     catch (e) { showError(e.message); setConfirmLeave(false); }
-                  }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Oui, quitter</button>
-                  <button onClick={() => setConfirmLeave(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>Annuler</button>
+                  }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#FF9F1C', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.yesLeave}</button>
+                  <button onClick={() => setConfirmLeave(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
                 </div>
               </div>
             )}
@@ -436,17 +433,17 @@ export default function SettingsTab() {
         <p style={{ fontSize: 12, color: C.subtext, margin: '0 0 12px', lineHeight: 1.6 }}>
           {t.shareDesc}
         </p>
-        <Pill text="📤 Partager" color={C.primary} onClick={async () => {
+        <Pill text={`📤 ${t.shareBtn}`} color={C.primary} onClick={async () => {
           const shareData = {
             title: 'Tontine Structurelle',
-            text: 'Découvre Tontine Structurelle, l\'application pour gérer tes tontines facilement !',
+            text: t.shareText,
             url: window.location.origin,
           };
           if (navigator.share) {
             try { await navigator.share(shareData); } catch { /* user cancelled, ignore */ }
           } else {
             await navigator.clipboard.writeText(shareData.url);
-            showSuccess('Lien copié ! Vous pouvez le coller où vous voulez.');
+            showSuccess(t.linkCopiedInfo);
           }
         }} />
       </Sec>
@@ -471,15 +468,15 @@ export default function SettingsTab() {
           placeholder={feedbackType === 'problem' ? t.describeIssue : t.describeIdea}
           style={{ width: '100%', minHeight: 90, padding: 11, borderRadius: 10, border: `2px solid ${C.border}`, fontSize: 13, resize: 'vertical', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit', marginBottom: 10, background: C.inputBg, color: C.text }}
         />
-        <Pill text={feedbackState === 'sending' ? 'Envoi...' : 'Envoyer'} color={C.primary} disabled={feedbackState === 'sending'} onClick={async () => {
-          if (!feedbackMessage.trim()) return showError('Écrivez un message avant d\'envoyer.');
+        <Pill text={feedbackState === 'sending' ? t.sending : t.sendBtn} color={C.primary} disabled={feedbackState === 'sending'} onClick={async () => {
+          if (!feedbackMessage.trim()) return showError(t.writeMessageBeforeSending);
           setFeedbackState('sending');
           const result = await submitFeedback(feedbackType, feedbackMessage);
           if (result.success) {
             showSuccess(t.messageSent);
             setFeedbackMessage('');
           } else {
-            showError('Échec de l\'envoi, réessayez.');
+            showError(t.sendFailedRetry);
           }
           setFeedbackState('idle');
         }} />

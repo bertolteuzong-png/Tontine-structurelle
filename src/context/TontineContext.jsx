@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { useAuth } from './AuthContext';
+import { useTheme } from './ThemeContext';
 import { generateInviteCode, generateId } from '../utils/helpers';
 
 const TontineContext = createContext();
@@ -31,6 +32,7 @@ async function triggerNotification(tontineId, title, body) {
 
 export function TontineProvider({ children }) {
   const { user, userProfile, updateUserProfile, registerDeleteCleanup } = useAuth();
+  const { t: tr } = useTheme();
   const [tontines, setTontines] = useState([]);
   const [activeTontineId, setActiveTontineIdState] = useState(null);
   const [members, setMembers] = useState([]);
@@ -163,17 +165,17 @@ export function TontineProvider({ children }) {
   // Join tontine via invite code (code only, not full URL)
   const joinTontine = async (rawCode) => {
     const code = rawCode.trim().toUpperCase().split('/').pop();
-    if (!code) throw new Error('Veuillez entrer un code.');
+    if (!code) throw new Error(tr.pleaseEnterCode);
     const q = query(collection(db, 'ts_tontines'), where('inviteCode', '==', code));
     const snap = await getDocs(q);
-    if (snap.empty) throw new Error('Code invalide. Vérifiez le code et réessayez.');
+    if (snap.empty) throw new Error(tr.invalidCodeRetry);
     const tontineDoc = snap.docs[0];
     const tid = tontineDoc.id;
     const tData = tontineDoc.data();
 
     if ((tData.memberUserIds || []).includes(user.uid)) {
       setActiveTontineId(tid);
-      throw new Error('Vous êtes déjà membre de cette tontine.');
+      throw new Error(tr.alreadyMember);
     }
 
     const colors = ['#E63946','#2EC4B6','#FF9F1C','#7B2FBE','#3A86FF','#2DC653'];
@@ -208,9 +210,9 @@ export function TontineProvider({ children }) {
 
   // Become admin via code
   const becomeAdmin = async (code) => {
-    if (!activeTontine) throw new Error('Aucune tontine active');
+    if (!activeTontine) throw new Error(tr.noActiveTontine);
     if (activeTontine.adminInviteCode !== code.trim().toUpperCase())
-      throw new Error('Code invalide');
+      throw new Error(tr.invalidCode);
     // Update only adminIds -> allowed for any signed-in user by rules
     await updateDoc(doc(db, 'ts_tontines', activeTontineId), {
       adminIds: arrayUnion(user.uid),
@@ -224,11 +226,11 @@ export function TontineProvider({ children }) {
   // become "just a member" again automatically once adminIds no longer
   // includes them.
   const removeAdmin = async (uid) => {
-    if (!activeTontine) throw new Error('Aucune tontine active');
+    if (!activeTontine) throw new Error(tr.noActiveTontine);
     if (activeTontine.superAdminId !== user?.uid)
-      throw new Error('Seul le super administrateur peut retirer un administrateur.');
+      throw new Error(tr.onlySuperAdminCanRemove);
     if (uid === activeTontine.superAdminId)
-      throw new Error('Impossible de retirer le super administrateur.');
+      throw new Error(tr.cannotRemoveSuperAdmin);
     await updateDoc(doc(db, 'ts_tontines', activeTontineId), {
       adminIds: arrayRemove(uid),
     });
@@ -240,7 +242,7 @@ export function TontineProvider({ children }) {
     const otherAdmins = (activeTontine.adminIds || []).filter(id => id !== user.uid);
     const isSuperAdmin = activeTontine.superAdminId === user.uid;
     if (isSuperAdmin && otherAdmins.length === 0) {
-      throw new Error('Vous êtes le seul administrateur. Nommez un autre administrateur ou supprimez la tontine avant de la quitter.');
+      throw new Error(tr.soleAdminCannotLeave);
     }
 
     await deleteDoc(doc(db, 'ts_tontines', activeTontineId, 'members', user.uid));
@@ -251,10 +253,10 @@ export function TontineProvider({ children }) {
     const newIds = (userProfile.tontineIds || []).filter(id => id !== activeTontineId);
     await updateUserProfile({ tontineIds: newIds });
     await addDoc(collection(db, 'ts_tontines', activeTontineId, 'chat'), {
-      author: 'Système', authorId: 'system', av: '🚪', color: '#888',
-      text: `${userProfile.name} a quitté la tontine.`,
+      author: tr.systemAuthorName, authorId: 'system', av: '🚪', color: '#888',
+      text: tr.memberLeftMsg.replace('{name}', userProfile.name),
       type: 'system', pinned: false, createdAt: serverTimestamp(),
-      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
     });
     const remaining = tontines.filter(t => t.id !== activeTontineId);
     setActiveTontineId(remaining.length > 0 ? remaining[0].id : null);
@@ -293,8 +295,8 @@ export function TontineProvider({ children }) {
         type: 'benefit',
         member: outgoing.name,
         amount: activeTontine.amount * members.length,
-        date: new Date().toLocaleDateString('fr-FR'),
-        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        date: new Date().toLocaleDateString(tr.dateLocale),
+        time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
         period: `Cycle ${activeTontine.currentCycle}`,
         createdAt: serverTimestamp(),
       });
@@ -348,22 +350,22 @@ export function TontineProvider({ children }) {
       type: isPaid ? 'paid' : 'penalty',
       member: memberName,
       amount: isPaid ? activeTontine.amount : activeTontine.penaltyAmount,
-      date: new Date().toLocaleDateString('fr-FR'),
-      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      date: new Date().toLocaleDateString(tr.dateLocale),
+      time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
       period: `Cycle ${activeTontine.currentCycle}`,
       createdAt: serverTimestamp(),
     });
     if (!isPaid) {
       await addDoc(collection(db, 'ts_tontines', activeTontineId, 'chat'), {
-        author: 'Système', authorId: 'system', av: '⚠️', color: '#E63946',
-        text: `⚠️ ${memberName} a été pénalisé(e) de ${activeTontine.penaltyAmount.toLocaleString()} FCFA pour non-cotisation.`,
+        author: tr.systemAuthorName, authorId: 'system', av: '⚠️', color: '#E63946',
+        text: tr.penaltyMsg.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString()),
         type: 'system', pinned: false, createdAt: serverTimestamp(),
-        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
       });
       triggerNotification(
         activeTontineId,
-        `⚠️ Pénalité — ${activeTontine.name}`,
-        `${memberName} a été pénalisé(e) de ${activeTontine.penaltyAmount.toLocaleString()} FCFA.`
+        tr.penaltyNotifTitle.replace('{tontine}', activeTontine.name),
+        tr.penaltyNotifBody.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString())
       );
     }
   };
@@ -393,7 +395,7 @@ export function TontineProvider({ children }) {
       type,
       pinned: false,
       createdAt: serverTimestamp(),
-      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
       ...extra,
     });
     const preview = type === 'text' ? content : type === 'image' ? '📷 Photo' : '🎤 Message vocal';
@@ -458,12 +460,12 @@ export function TontineProvider({ children }) {
     await updateDoc(doc(db, 'ts_tontines', activeTontineId, 'aid', aid.id), {
       collected: (aid.collected || 0) + amount,
       contributions: [...(aid.contributions || []),
-        { member: memberName, amount, date: new Date().toLocaleDateString('fr-FR') }],
+        { member: memberName, amount, date: new Date().toLocaleDateString(tr.dateLocale) }],
     });
     await addDoc(collection(db, 'ts_tontines', activeTontineId, 'history'), {
       type: 'aid', title: aid.title, member: memberName, amount,
-      date: new Date().toLocaleDateString('fr-FR'),
-      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      date: new Date().toLocaleDateString(tr.dateLocale),
+      time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
       period: `Cycle ${activeTontine?.currentCycle || 1}`,
       createdAt: serverTimestamp(),
     });

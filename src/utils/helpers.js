@@ -19,7 +19,7 @@ export const fileToBase64 = (file) => new Promise((resolve, reject) => {
 export const compressImage = (file, { maxDimension = 1000, quality = 0.7 } = {}) =>
   new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
-      reject(new Error('Le fichier sélectionné n\'est pas une image.'));
+      reject(new Error('NOT_AN_IMAGE'));
       return;
     }
     const reader = new FileReader();
@@ -61,12 +61,12 @@ export const getFrequencyLabel = (freq, t) => {
   return map[freq] || freq;
 };
 
-export const getNextDate = (startDate, frequency, position) => {
+export const getNextDate = (startDate, frequency, position, t) => {
   const start = new Date(startDate);
   const days = { weekly: 7, biweekly: 14, monthly: 30, bimonthly: 60 };
   const d = days[frequency] || 7;
   const next = new Date(start.getTime() + (position - 1) * d * 24 * 60 * 60 * 1000);
-  return next.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return next.toLocaleDateString(t?.dateLocale || 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 // FCM notifications
@@ -90,22 +90,22 @@ export const onForegroundMessage = (callback) => {
 };
 
 // PDF Export
-export const exportHistoryPDF = (history, tontineName, period) => {
+export const exportHistoryPDF = (history, tontineName, period, t) => {
   const doc = new jsPDF();
   doc.setFontSize(18);
   doc.setTextColor(230, 57, 70);
   doc.text('Tontine Structurelle', 14, 20);
   doc.setFontSize(12);
   doc.setTextColor(0, 0, 0);
-  doc.text(`Tontine: ${tontineName}`, 14, 30);
-  doc.text(`Période: ${period}`, 14, 38);
-  doc.text(`Exporté le: ${new Date().toLocaleDateString('fr-FR')}`, 14, 46);
+  doc.text(`${t.pdfTontineLabel}: ${tontineName}`, 14, 30);
+  doc.text(`${t.pdfPeriodLabel}: ${period}`, 14, 38);
+  doc.text(`${t.pdfExportedOn}: ${new Date().toLocaleDateString(t.dateLocale)}`, 14, 46);
 
-  const typeLabels = { paid: 'Cotisation', penalty: 'Pénalité', benefit: 'Bénéficiaire', aid: 'Aide' };
+  const typeLabels = { paid: t.pdfTypePaid, penalty: t.pdfTypePenalty, benefit: t.pdfTypeBenefit, aid: t.pdfTypeAid };
 
   autoTable(doc, {
     startY: 55,
-    head: [['Type', 'Membre', 'Montant', 'Date', 'Heure']],
+    head: [[t.pdfTypeCol, t.pdfMemberCol, t.pdfAmountCol, t.pdfDateCol, t.pdfTimeCol]],
     body: history.map(h => [
       typeLabels[h.type] || h.type,
       h.member || h.title || '—',
@@ -120,23 +120,23 @@ export const exportHistoryPDF = (history, tontineName, period) => {
   doc.save(`historique-${tontineName}-${period}.pdf`);
 };
 
-export const exportReceiptPDF = (memberName, amount, tontineName, date) => {
+export const exportReceiptPDF = (memberName, amount, tontineName, date, t) => {
   const doc = new jsPDF();
   doc.setFontSize(22);
   doc.setTextColor(230, 57, 70);
   doc.text('🇨🇲 Tontine Structurelle', 14, 25);
   doc.setFontSize(16);
   doc.setTextColor(0, 0, 0);
-  doc.text('REÇU DE COTISATION', 14, 40);
+  doc.text(t.pdfReceiptTitle, 14, 40);
   doc.setFontSize(12);
-  doc.text(`Membre: ${memberName}`, 14, 58);
-  doc.text(`Tontine: ${tontineName}`, 14, 68);
-  doc.text(`Montant: ${fmt(amount)}`, 14, 78);
-  doc.text(`Date: ${date}`, 14, 88);
-  doc.text(`Heure: ${new Date().toLocaleTimeString('fr-FR')}`, 14, 98);
+  doc.text(`${t.pdfMemberCol}: ${memberName}`, 14, 58);
+  doc.text(`${t.pdfTontineLabel}: ${tontineName}`, 14, 68);
+  doc.text(`${t.pdfAmountCol}: ${fmt(amount)}`, 14, 78);
+  doc.text(`${t.pdfDateCol}: ${date}`, 14, 88);
+  doc.text(`${t.pdfTimeCol}: ${new Date().toLocaleTimeString(t.dateLocale)}`, 14, 98);
   doc.setFontSize(10);
   doc.setTextColor(150, 150, 150);
-  doc.text('Ce reçu confirme votre cotisation à la tontine.', 14, 115);
+  doc.text(t.pdfReceiptFooter, 14, 115);
   doc.save(`recu-${memberName}-${date}.pdf`);
 };
 
@@ -148,7 +148,7 @@ export const exportReceiptPDF = (memberName, amount, tontineName, date) => {
 // voice notes) plus the actual recorded duration.
 export const startAudioRecording = async () => {
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('L\'enregistrement audio n\'est pas supporté sur cet appareil.');
+    throw new Error('AUDIO_NOT_SUPPORTED');
   }
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
