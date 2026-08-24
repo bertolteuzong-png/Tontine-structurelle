@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTontine } from '../context/TontineContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -152,6 +152,14 @@ export function MembersTab() {
   const { C, t } = useTheme();
   const [copied, setCopied] = useState(false);
 
+  // Mise en cache des taux de participation : recalculé seulement si "members" ou "history" changent,
+  // au lieu d'être recalculé à chaque rendu pour chaque membre (et 2 fois de suite pour le même membre, voir plus bas).
+  const participationRates = useMemo(() => {
+    const rates = {};
+    members.forEach(m => { rates[m.name] = computeParticipationRate(m.name, history); });
+    return rates;
+  }, [members, history]);
+
   const move = async (idx, dir) => {
     const arr = [...members];
     const sw = idx + dir;
@@ -201,7 +209,7 @@ export function MembersTab() {
               {m.penalized && <Badge text={t.penalized} color="#E63946" />}
             </div>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: C.subtext }}>📞 {m.phone || '—'}</p>
-            <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>{t.position} #{m.pos} · {computeParticipationRate(m.name, history) ?? '—'}{computeParticipationRate(m.name, history) !== null ? '%' : ''}</p>
+            <p style={{ margin: '2px 0 0', fontSize: 11, color: C.subtext }}>{t.position} #{m.pos} · {participationRates[m.name] ?? '—'}{participationRates[m.name] !== null && participationRates[m.name] !== undefined ? '%' : ''}</p>
           </div>
           {isAdmin && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -705,8 +713,15 @@ export function StatsTab() {
   const paid = members.filter(m => m.paid).length;
   const total = paid * (tn?.amount || 0);
   const pct = members.length > 0 ? Math.round((paid / members.length) * 100) : 0;
-  const membersWithRealRate = members.map(m => ({ ...m, realRate: computeParticipationRate(m.name, history) ?? 0 }));
-  const sorted = [...membersWithRealRate].sort((a, b) => b.realRate - a.realRate);
+  // Mise en cache : recalculé seulement si "members" ou "history" changent, pas à chaque rendu.
+  const membersWithRealRate = useMemo(
+    () => members.map(m => ({ ...m, realRate: computeParticipationRate(m.name, history) ?? 0 })),
+    [members, history]
+  );
+  const sorted = useMemo(
+    () => [...membersWithRealRate].sort((a, b) => b.realRate - a.realRate),
+    [membersWithRealRate]
+  );
   const penaltyTotal = history.filter(h => h.type === 'penalty').reduce((s, h) => s + (h.amount || 0), 0);
 
   return (
