@@ -19,7 +19,13 @@ const FREQ_DAYS = { weekly: 7, biweekly: 14, monthly: 30, bimonthly: 60 };
 
 function cycleDeadline(tontine) {
   const days = FREQ_DAYS[tontine.frequency] || 7;
-  const start = new Date(tontine.startDate);
+  // Anchored on roundStartDate (added in Chantier 5) rather than the
+  // tontine's original startDate, so reminders keep working correctly once
+  // a round completes and a new one starts -- otherwise every deadline in
+  // round 2+ would silently compute against the tontine's creation date and
+  // look months overdue. Falls back to startDate for older tontines that
+  // somehow lack the field.
+  const start = new Date(tontine.roundStartDate || tontine.startDate);
   const cycleDate = new Date(start.getTime() + (tontine.currentCycle - 1) * days * 24 * 60 * 60 * 1000);
   const [hh, mm] = (tontine.deadline || '18:00').split(':').map(Number);
   // Build the deadline as a UTC instant equivalent to hh:mm Cameroon time.

@@ -61,6 +61,31 @@ export const getFrequencyLabel = (freq, t) => {
   return map[freq] || freq;
 };
 
+// IMPORTANT: this must stay in sync with the identical cycleDeadline()
+// logic duplicated in api/check-reminders.js and api/auto-advance.js -- all
+// three compute a deadline from the same fields (roundStartDate, frequency,
+// deadline hour) and must never drift apart, or the app's own "NC" button
+// could unlock at a different moment than when the server actually applies
+// the automatic penalty.
+const WAT_OFFSET_HOURS = 1;
+const CYCLE_FREQ_DAYS = { weekly: 7, biweekly: 14, monthly: 30, bimonthly: 60 };
+
+export const cycleDeadlineDate = (tontine) => {
+  const days = CYCLE_FREQ_DAYS[tontine.frequency] || 7;
+  const start = new Date(tontine.roundStartDate || tontine.startDate);
+  const cycleDate = new Date(start.getTime() + ((tontine.currentCycle || 1) - 1) * days * 24 * 60 * 60 * 1000);
+  const [hh, mm] = (tontine.deadline || '18:00').split(':').map(Number);
+  return new Date(Date.UTC(
+    cycleDate.getUTCFullYear(), cycleDate.getUTCMonth(), cycleDate.getUTCDate(),
+    hh - WAT_OFFSET_HOURS, mm
+  ));
+};
+
+export const hasDeadlinePassed = (tontine, now = new Date()) => {
+  if (!(tontine?.roundStartDate || tontine?.startDate) || !tontine?.frequency) return false;
+  return now.getTime() >= cycleDeadlineDate(tontine).getTime();
+};
+
 export const getNextDate = (startDate, frequency, position, t) => {
   const start = new Date(startDate);
   const days = { weekly: 7, biweekly: 14, monthly: 30, bimonthly: 60 };

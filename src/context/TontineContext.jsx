@@ -140,7 +140,15 @@ export function TontineProvider({ children }) {
       adminInviteCode,
       aidEnabled: true,
       createdAt: serverTimestamp(),
+      // Cycle/round fields are always computed here, never trusted from the
+      // caller (older call sites still pass a hardcoded totalCycles: 10,
+      // currentCycle: 1 -- those values are simply overridden below so the
+      // rotation always starts consistent with reality: one member (the
+      // creator) at creation time, round 1, anchored to today.
       currentCycle: 1,
+      currentRound: 1,
+      totalCycles: 1,
+      roundStartDate: data.startDate,
     });
     const colors = ['#E63946','#2EC4B6','#FF9F1C','#7B2FBE','#3A86FF','#2DC653'];
     await setDoc(doc(db, 'ts_tontines', tRef.id, 'members', user.uid), {
@@ -201,7 +209,14 @@ export function TontineProvider({ children }) {
       rulesAccepted: !tData.rules,
       createdAt: serverTimestamp(),
     });
-    batch.update(doc(db, 'ts_tontines', tid), { memberUserIds: arrayUnion(user.uid) });
+    // A new member always joins at the end of the line (pos = membersSnap.size + 1),
+    // so the total number of cycles in the current round grows by exactly one
+    // to give them their own future turn -- totalCycles is never typed in by
+    // hand anymore, it's kept in sync with membership automatically.
+    batch.update(doc(db, 'ts_tontines', tid), {
+      memberUserIds: arrayUnion(user.uid),
+      totalCycles: (tData.totalCycles || membersSnap.size) + 1,
+    });
     await batch.commit();
 
     await updateUserProfile({ tontineIds: [...(userProfile.tontineIds || []), tid] });
@@ -268,40 +283,13 @@ export function TontineProvider({ children }) {
     await updateDoc(doc(db, 'ts_tontines', activeTontineId), data);
   };
 
-  // Advances the rotation to the next cycle: logs the outgoing beneficiary,
-  // resets everyone's paid/penalized flags for the fresh cycle, and bumps
-  // currentCycle. This exists because currentCycle was previously set once
-  // at creation and never touched again -- the rotation calendar looked
-  // "configured" but was never actually automated. There is deliberately no
-  // automatic timer-based advance here (that would need a server-side
-  // scheduled job, same infrastructure the notifications feature needs);
-  // this is an explicit admin action instead, which is honest about what
-  // the app can do without a backend.
-  const advanceCycle = async () => {
-    if (!activeTontineId || !activeTontine) return;
-    const outgoing = members.find(m => m.pos === activeTontine.currentCycle);
-    const batch = writeBatch(db);
-    members.forEach(m => {
-      batch.update(doc(db, 'ts_tontines', activeTontineId, 'members', m.id), {
-        paid: false, penalized: false,
-      });
-    });
-    batch.update(doc(db, 'ts_tontines', activeTontineId), {
-      currentCycle: activeTontine.currentCycle + 1,
-    });
-    await batch.commit();
-    if (outgoing) {
-      await addDoc(collection(db, 'ts_tontines', activeTontineId, 'history'), {
-        type: 'benefit',
-        member: outgoing.name,
-        amount: activeTontine.amount * members.length,
-        date: new Date().toLocaleDateString(tr.dateLocale),
-        time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
-        period: `Cycle ${activeTontine.currentCycle}`,
-        createdAt: serverTimestamp(),
-      });
-    }
-  };
+  // Advancing the cycle (and starting a new round once everyone has had
+  // their turn) is now exclusively automatic -- see api/auto-advance.js,
+  // which mirrors the exact same rotation/round-completion/position rules
+  // server-side, including self-healing a tontine whose currentCycle had
+  // already drifted past totalCycles. There is deliberately no manual
+  // client-side equivalent anymore: no admin button, no way to force it
+  // early.
 
   // Delete tontine (admin only - enforced by rules)
   const deleteTontine = async () => {
@@ -332,9 +320,40 @@ export function TontineProvider({ children }) {
     await updateDoc(doc(db, 'ts_tontines', activeTontineId, 'members', user.uid), { rulesAccepted: true });
   };
 
-  // Remove member (admin only - enforced by rules)
+  // Remove member (admin only - enforced by rules).
+  //
+  // A member who leaves is in one of two situations regarding the rotation:
+  // - They already received their turn (their position is before the
+  //   current cycle): nothing else changes. Their old slot is simply left
+  //   empty for the rest of this round (it will be closed automatically at
+  //   the next round's start, see api/auto-advance.js) -- reusing it now
+  //   would mean
+  //   rewriting who-received-what in the past.
+  // - They hadn't received their turn yet (their position is the current
+  //   cycle or later): every member positioned after them shifts down by
+  //   one, and totalCycles drops by one, so nobody after them loses a turn
+  //   and the rotation still ends exactly when everyone remaining has been
+  //   paid once.
   const removeMember = async (memberId) => {
-    await deleteDoc(doc(db, 'ts_tontines', activeTontineId, 'members', memberId));
+    if (!activeTontineId || !activeTontine) {
+      await deleteDoc(doc(db, 'ts_tontines', activeTontineId, 'members', memberId));
+      return;
+    }
+    const target = members.find(m => m.id === memberId);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'ts_tontines', activeTontineId, 'members', memberId));
+
+    if (target && target.pos >= activeTontine.currentCycle) {
+      members
+        .filter(m => m.id !== memberId && m.pos > target.pos)
+        .forEach(m => {
+          batch.update(doc(db, 'ts_tontines', activeTontineId, 'members', m.id), { pos: m.pos - 1 });
+        });
+      batch.update(doc(db, 'ts_tontines', activeTontineId), {
+        totalCycles: Math.max(1, (activeTontine.totalCycles || members.length) - 1),
+      });
+    }
+    await batch.commit();
   };
 
   // Update member
@@ -345,29 +364,52 @@ export function TontineProvider({ children }) {
   // Toggle participation C/NC
   const toggleParticipation = async (memberId, memberName, type) => {
     const isPaid = type === 'C';
-    await updateMember(memberId, { paid: isPaid, penalized: !isPaid });
+
+    if (isPaid) {
+      // Marking as paid never clears an existing penalty: a late payment is
+      // still a real payment, but the fact that it arrived after a penalty
+      // was already applied stays on the record on purpose.
+      await updateMember(memberId, { paid: true });
+      await addDoc(collection(db, 'ts_tontines', activeTontineId, 'history'), {
+        type: 'paid',
+        member: memberName,
+        amount: activeTontine.amount,
+        date: new Date().toLocaleDateString(tr.dateLocale),
+        time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
+        period: `${tr.roundLabel} ${activeTontine.currentRound || 1} · Cycle ${activeTontine.currentCycle}`,
+        round: activeTontine.currentRound || 1,
+        createdAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    // Manual "NC": the UI (ParticipationTab in Tabs.jsx) only lets this be
+    // clicked once the deadline has actually passed AND the tontine's
+    // "Pénalité automatique" is OFF -- when it's ON, this exact same effect
+    // happens by itself via api/auto-advance.js instead, and the button
+    // stays disabled so nobody can trigger it early, by mistake, or twice.
+    await updateMember(memberId, { penalized: true });
     await addDoc(collection(db, 'ts_tontines', activeTontineId, 'history'), {
-      type: isPaid ? 'paid' : 'penalty',
+      type: 'penalty',
       member: memberName,
-      amount: isPaid ? activeTontine.amount : activeTontine.penaltyAmount,
+      amount: activeTontine.penaltyAmount,
       date: new Date().toLocaleDateString(tr.dateLocale),
       time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
-      period: `Cycle ${activeTontine.currentCycle}`,
+      period: `${tr.roundLabel} ${activeTontine.currentRound || 1} · Cycle ${activeTontine.currentCycle}`,
+      round: activeTontine.currentRound || 1,
       createdAt: serverTimestamp(),
     });
-    if (!isPaid) {
-      await addDoc(collection(db, 'ts_tontines', activeTontineId, 'chat'), {
-        author: tr.systemAuthorName, authorId: 'system', av: '⚠️', color: '#E63946',
-        text: tr.penaltyMsg.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString()),
-        type: 'system', pinned: false, createdAt: serverTimestamp(),
-        time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
-      });
-      triggerNotification(
-        activeTontineId,
-        tr.penaltyNotifTitle.replace('{tontine}', activeTontine.name),
-        tr.penaltyNotifBody.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString())
-      );
-    }
+    await addDoc(collection(db, 'ts_tontines', activeTontineId, 'chat'), {
+      author: tr.systemAuthorName, authorId: 'system', av: '⚠️', color: '#E63946',
+      text: tr.penaltyMsg.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString()),
+      type: 'system', pinned: false, createdAt: serverTimestamp(),
+      time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
+    });
+    triggerNotification(
+      activeTontineId,
+      tr.penaltyNotifTitle.replace('{tontine}', activeTontine.name),
+      tr.penaltyNotifBody.replace('{name}', memberName).replace('{amount}', activeTontine.penaltyAmount.toLocaleString())
+    );
   };
 
   // Reorder members
@@ -466,7 +508,8 @@ export function TontineProvider({ children }) {
       type: 'aid', title: aid.title, member: memberName, amount,
       date: new Date().toLocaleDateString(tr.dateLocale),
       time: new Date().toLocaleTimeString(tr.dateLocale, { hour: '2-digit', minute: '2-digit' }),
-      period: `Cycle ${activeTontine?.currentCycle || 1}`,
+      period: `${tr.roundLabel} ${activeTontine?.currentRound || 1} · Cycle ${activeTontine?.currentCycle || 1}`,
+      round: activeTontine?.currentRound || 1,
       createdAt: serverTimestamp(),
     });
   };
@@ -550,7 +593,7 @@ export function TontineProvider({ children }) {
       activeTontine, isAdmin, members, chat, history, polls, aid,
       loading, devSettings,
       createTontine, joinTontine, becomeAdmin, removeAdmin, leaveTontine,
-      updateTontine, advanceCycle, deleteTontine, acceptRules,
+      updateTontine, deleteTontine, acceptRules,
       removeMember, updateMember, reorderMembers,
       toggleParticipation, sendMessage, pinMessage, deleteMessage,
       createPoll, votePoll, saveAid, addAidContribution,

@@ -3,7 +3,7 @@ import { useTontine } from '../context/TontineContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { Av, Card, Pill, Badge, Toggle, Toast, Spinner, Input, BarChart } from './UI';
-import { fmt, compressImage, startAudioRecording, exportHistoryPDF, exportReceiptPDF, getNextDate, computeParticipationRate } from '../utils/helpers';
+import { fmt, compressImage, startAudioRecording, exportHistoryPDF, exportReceiptPDF, getNextDate, computeParticipationRate, hasDeadlinePassed } from '../utils/helpers';
 import DonationBanner from './DonationBanner';
 
 // ─── HOME ─────────────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@ export function HomeTab() {
 
   const rotation = members.map((m, i) => ({
     pos: m.pos, name: m.name,
-    date: getNextDate(tn.startDate, tn.frequency, m.pos, t),
+    date: getNextDate(tn.roundStartDate || tn.startDate, tn.frequency, m.pos, t),
     status: i < (tn.currentCycle - 1) ? 'done' : i === (tn.currentCycle - 1) ? 'current' : 'upcoming',
   }));
   const current = rotation.find(r => r.status === 'current');
@@ -46,7 +46,7 @@ export function HomeTab() {
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 34 }}>💰</div>
             <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '4px 10px', marginTop: 6 }}>
-              <p style={{ margin: 0, fontSize: 11 }}>{t.cycle} {tn.currentCycle}/{tn.totalCycles || '?'}</p>
+              <p style={{ margin: 0, fontSize: 11 }}>{t.roundLabel} {tn.currentRound || 1} · {t.cycle} {tn.currentCycle}/{tn.totalCycles || '?'}</p>
             </div>
           </div>
         </div>
@@ -232,6 +232,17 @@ export function ParticipationTab() {
   const { C, t } = useTheme();
   const [toast, setToast] = useState(null);
 
+  // "Live" tick so the NC column unlocks on its own right at the deadline,
+  // without needing the admin to leave and reopen the tab -- re-checked
+  // every minute, which is plenty precise for a UI unlock (the actual
+  // automatic penalty, applied server-side, has its own much finer 5-minute
+  // check in api/auto-advance.js).
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const toggle = async (id, name, type) => {
     await toggleParticipation(id, name, type);
     if (type === 'C') setToast({ msg: `✅ ${name} — +${fmt(tn.amount)}`, color: '#2DC653' });
@@ -241,6 +252,16 @@ export function ParticipationTab() {
 
   const paid = members.filter(m => m.paid).length;
   const total = paid * (tn?.amount || 0);
+
+  // Whether "NC" can be clicked by hand at all:
+  //   - never, if "Pénalité automatique" is on for this tontine -- the
+  //     automatic system (api/auto-advance.js) is the sole authority in
+  //     that mode, applying the exact same effect by itself at the deadline
+  //   - only after the deadline has passed, if it's off -- avoids an admin
+  //     accidentally marking someone NC hours before the actual deadline
+  const autoPenaltyOn = tn?.autoPenalty !== false;
+  const deadlinePassed = tn ? hasDeadlinePassed(tn, now) : false;
+  const ncManuallyUnlocked = !autoPenaltyOn && deadlinePassed;
 
   return (
     <div>
@@ -257,6 +278,12 @@ export function ParticipationTab() {
           </div>
         </div>
       </Card>
+
+      {tn && (
+        <p style={{ margin: '0 0 10px', fontSize: 11, color: C.subtext, lineHeight: 1.5, padding: '0 4px' }}>
+          {autoPenaltyOn ? t.ncAutoHandled : (!deadlinePassed ? t.ncLockedBeforeDeadline.replace('{deadline}', tn.deadline || '18:00') : null)}
+        </p>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', padding: '0 4px 8px', gap: 10 }}>
         <div style={{ flex: 1 }}><p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: C.subtext, letterSpacing: 1 }}>{t.memberColHeader}</p></div>
@@ -276,9 +303,21 @@ export function ParticipationTab() {
             {['C', 'NC'].map(type => {
               const active = type === 'C' ? m.paid : (m.penalized && !m.paid);
               const col = type === 'C' ? '#2DC653' : '#E63946';
+              // NC is disabled once already active (nothing left to click),
+              // once the member has already paid (marking a paid member NC
+              // would make no sense), or -- the whole point of this change
+              // -- until it's been manually unlocked for this tontine. "C"
+              // always stays clickable for the admin.
+              const isDisabledNC = type === 'NC' && !active && (m.paid || !ncManuallyUnlocked);
               return (
-                <button key={type} onClick={() => isAdmin && toggle(m.id, m.name, type)} style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: isAdmin ? 'pointer' : 'default', background: active ? col : '#f5f5f5', transition: 'all 0.2s', boxShadow: active ? `0 4px 12px ${col}55` : 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ color: active ? '#fff' : '#ccc', fontSize: 15, fontWeight: 900 }}>{active ? (type === 'C' ? '✓' : '✗') : '○'}</span>
+                <button
+                  key={type}
+                  disabled={isDisabledNC}
+                  onClick={() => isAdmin && !isDisabledNC && toggle(m.id, m.name, type)}
+                  title={isDisabledNC ? (autoPenaltyOn ? t.ncAutoHandled : t.ncLockedBeforeDeadline.replace('{deadline}', tn?.deadline || '18:00')) : undefined}
+                  style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: isAdmin && !isDisabledNC ? 'pointer' : 'default', background: active ? col : '#f5f5f5', opacity: isDisabledNC ? 0.4 : 1, transition: 'all 0.2s', boxShadow: active ? `0 4px 12px ${col}55` : 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <span style={{ color: active ? '#fff' : '#ccc', fontSize: 15, fontWeight: 900 }}>{active ? (type === 'C' ? '✓' : '✗') : (isDisabledNC ? '🔒' : '○')}</span>
                 </button>
               );
             })}
@@ -727,7 +766,7 @@ export function StatsTab() {
   return (
     <div>
       <Card C={C} style={{ background: `linear-gradient(135deg,${tn?.color},${tn?.color}bb)`, border: 'none' }}>
-        <p style={{ margin: '0 0 4px', fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700, letterSpacing: 1 }}>{t.cycle.toUpperCase()} {tn?.currentCycle} {t.of.toUpperCase()} {tn?.totalCycles || '?'}</p>
+        <p style={{ margin: '0 0 4px', fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700, letterSpacing: 1 }}>{t.roundLabel.toUpperCase()} {tn?.currentRound || 1} · {t.cycle.toUpperCase()} {tn?.currentCycle} {t.of.toUpperCase()} {tn?.totalCycles || '?'}</p>
         <div style={{ background: 'rgba(255,255,255,0.25)', borderRadius: 10, overflow: 'hidden', height: 14, marginBottom: 8 }}>
           <div style={{ width: `${((tn?.currentCycle || 1) / (tn?.totalCycles || 10)) * 100}%`, height: '100%', background: 'rgba(255,255,255,0.9)', borderRadius: 10 }} />
         </div>

@@ -40,7 +40,7 @@ export default function SettingsTab() {
   const {
     tontines, activeTontineId, setActiveTontineId, activeTontine: tn,
     isAdmin, updateTontine, deleteTontine, leaveTontine,
-    createTontine, joinTontine, becomeAdmin, advanceCycle, submitFeedback,
+    createTontine, joinTontine, becomeAdmin, submitFeedback,
   } = useTontine();
   const { logout, userProfile, updateUserProfile } = useAuth();
   const { C, t, lang, setLang } = useTheme();
@@ -49,7 +49,6 @@ export default function SettingsTab() {
   const [tontineNameEdit, setTontineNameEdit] = useState('');
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState('');
-  const [totalCycles, setTotalCycles] = useState('');
   const [startDate, setStartDate] = useState('');
   const [depositPhone, setDepositPhone] = useState('');
   const [deadline, setDeadline] = useState('');
@@ -61,7 +60,6 @@ export default function SettingsTab() {
   const [newTontineName, setNewTontineName] = useState('');
   const [newTontineColor, setNewTontineColor] = useState('#E63946');
   const [confirmDeleteTontine, setConfirmDeleteTontine] = useState(false);
-  const [confirmAdvanceCycle, setConfirmAdvanceCycle] = useState(false);
   const [feedbackType, setFeedbackType] = useState('problem');
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [feedbackState, setFeedbackState] = useState('idle');
@@ -114,7 +112,7 @@ export default function SettingsTab() {
             <Pill text={t.createTontine} color={newTontineColor} onClick={async () => {
               if (!newTontineName.trim()) return showError(t.enterTontineName);
               try {
-                await createTontine({ name: newTontineName, color: newTontineColor, amount: 2500, frequency: 'weekly', startDate: new Date().toISOString().slice(0, 10), depositPhone: '', penaltyAmount: 500, description: newTontineName, rules: '', totalCycles: 10, currentCycle: 1 });
+                await createTontine({ name: newTontineName, color: newTontineColor, amount: 2500, frequency: 'weekly', startDate: new Date().toISOString().slice(0, 10), depositPhone: '', penaltyAmount: 500, description: newTontineName, rules: '' });
                 setNewTontineName(''); showSuccess(t.tontineCreatedSuccess);
               } catch (e) { showError(e.message); }
             }} small />
@@ -145,8 +143,6 @@ export default function SettingsTab() {
                 <button key={v} onClick={() => setFrequency(v)} style={{ padding: '6px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', background: (frequency || tn?.frequency) === v ? C.primary : C.bg, color: (frequency || tn?.frequency) === v ? '#fff' : C.text, fontWeight: 700, fontSize: 12 }}>{l}</button>
               ))}
             </div>
-            <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.totalCycles}</p>
-            <input style={inp} type="number" placeholder={`${t.currentValueLabel} : ${tn?.totalCycles || 10}`} value={totalCycles} onChange={e => setTotalCycles(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.startDate}</p>
             <input style={inp} type="date" value={startDate || tn?.startDate || ''} onChange={e => setStartDate(e.target.value)} />
             <p style={{ fontSize: 11, color: C.subtext, margin: '0 0 5px', fontWeight: 600 }}>{t.depositPhone}</p>
@@ -158,39 +154,25 @@ export default function SettingsTab() {
               if (tontineNameEdit.trim()) data.name = tontineNameEdit.trim();
               if (amount) data.amount = parseInt(amount);
               if (frequency) data.frequency = frequency;
-              if (totalCycles) data.totalCycles = parseInt(totalCycles);
               if (startDate) data.startDate = startDate;
               if (depositPhone) data.depositPhone = depositPhone;
               if (deadline) data.deadline = deadline;
               if (Object.keys(data).length === 0) return showError(t.noChangeDetected);
               await updateTontine(data);
-              setTontineNameEdit(''); setAmount(''); setTotalCycles(''); setDepositPhone('');
+              setTontineNameEdit(''); setAmount(''); setDepositPhone('');
               showSuccess(t.settingsSaved);
             }} />
           </Sec>
 
           <Sec id="cycle" Icon={RefreshCw} title={t.cycleManagementSection} open={open} onToggle={tog} C={C}>
-            <div style={{ background: '#3A86FF12', borderRadius: 12, padding: 14, marginBottom: 12, border: '1px solid #3A86FF33' }}>
+            <div style={{ background: '#3A86FF12', borderRadius: 12, padding: 14, border: '1px solid #3A86FF33' }}>
               <p style={{ margin: '0 0 8px', fontSize: 13, color: C.text }}>
-                {t.cycleCurrentLabel} <strong>{tn?.currentCycle || 1} / {tn?.totalCycles || 10}</strong>
+                {t.roundLabel} {tn?.currentRound || 1} — {t.cycleCurrentLabel} <strong>{tn?.currentCycle || 1} / {tn?.totalCycles || '?'}</strong>
               </p>
               <p style={{ margin: 0, fontSize: 12, color: C.subtext, lineHeight: 1.6 }}>
-                {t.cycleExplanation}
+                {t.cycleAutoActiveNotice}
               </p>
             </div>
-            {!confirmAdvanceCycle ? (
-              <button onClick={() => setConfirmAdvanceCycle(true)} style={{ width: '100%', padding: 12, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
-                {t.nextCycleBtn}
-              </button>
-            ) : (
-              <div>
-                <p style={{ color: '#3A86FF', fontWeight: 700, fontSize: 13, marginBottom: 10 }}>{t.confirmCycleQuestion} {(tn?.currentCycle || 1) + 1} ?</p>
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button onClick={async () => { await advanceCycle(); setConfirmAdvanceCycle(false); showSuccess(t.cycleActivated); }} style={{ flex: 1, padding: 9, borderRadius: 12, border: 'none', background: '#3A86FF', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>{t.confirmGeneric}</button>
-                  <button onClick={() => setConfirmAdvanceCycle(false)} style={{ flex: 1, padding: 9, borderRadius: 12, border: `2px solid ${C.border}`, background: C.card, fontWeight: 700, cursor: 'pointer', color: C.text, fontSize: 12 }}>{t.cancel}</button>
-                </div>
-              </div>
-            )}
           </Sec>
 
           <Sec id="penalty" Icon={AlertTriangle} title={t.penalties} open={open} onToggle={tog} C={C}>
